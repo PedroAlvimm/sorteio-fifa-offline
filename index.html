@@ -36,12 +36,34 @@
         </p>
       </section>
 
-      <section class="app-placeholder" aria-labelledby="inicio-titulo">
-        <div>
-          <p class="section-kicker">Sorteio rápido</p>
-          <h2 id="inicio-titulo">Prepare sua arena</h2>
-        </div>
-        <p>A configuração interativa será carregada aqui.</p>
+      <section class="config-shell" aria-labelledby="inicio-titulo">
+        <div class="config-heading"><p class="section-kicker">Sorteio rápido</p><h2 id="inicio-titulo">Prepare sua arena</h2></div>
+        <section class="config-card" aria-labelledby="jogadores-titulo">
+          <div class="section-row"><h3 id="jogadores-titulo">Jogadores</h3><button id="adicionar-jogador" type="button">Adicionar jogador</button></div>
+          <div id="lista-jogadores" class="player-list"></div>
+        </section>
+        <section class="config-card" aria-labelledby="filtros-titulo">
+          <h3 id="filtros-titulo">Filtros dos times</h3>
+          <div class="filters">
+            <label>Categoria<select id="filtro-categoria"><option value="todos">Todos</option><option value="clube">Clubes</option><option value="selecao">Seleções</option></select></label>
+            <label>Pesquisar<input id="filtro-busca" type="search" placeholder="Nome do time"></label>
+            <label>País ou região<select id="filtro-pais"></select></label>
+            <label>Nível<select id="filtro-nivel"><option value="todos">Todos</option><option value="elite">Elite</option><option value="competitivo">Competitivo</option><option value="desafio">Desafio</option></select></label>
+          </div>
+          <div class="bulk-actions" aria-label="Ações nos times visíveis">
+            <button data-bulk="select" type="button">Selecionar visíveis</button><button data-bulk="unselect" type="button">Desmarcar visíveis</button><button data-bulk="enable" type="button">Habilitar visíveis</button><button data-bulk="disable" type="button">Desabilitar visíveis</button><button data-bulk="invert" type="button">Inverter seleção</button>
+          </div>
+        </section>
+        <section class="config-card" aria-labelledby="times-titulo">
+          <div class="section-row"><h3 id="times-titulo">Times disponíveis</h3><button id="restaurar-times" type="button">Restaurar times</button></div>
+          <p id="estado-times" class="status-text" aria-live="polite"></p><div id="grade-times" class="team-grid"></div><p id="times-vazio" hidden>Nenhum time corresponde aos filtros.</p>
+        </section>
+        <section class="draw-summary" aria-labelledby="resumo-sorteio">
+          <div><h3 id="resumo-sorteio">Resumo do sorteio</h3><p id="contagem-times"></p></div>
+          <label>Times por jogador<select id="times-por-jogador"><option>1</option><option>2</option><option>3</option></select></label>
+          <p id="mensagem-validacao" class="validation" aria-live="assertive"></p>
+          <button id="iniciar-sorteio" class="primary-action" type="button">Iniciar sorteio</button>
+        </section>
       </section>
 
       <section
@@ -106,5 +128,6 @@
     <script src="js/draw-engine.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/wheel.js"></script>
+    <script src="js/app.js"></script>
   </body>
 </html>
