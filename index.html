@@ -43,6 +43,55 @@
         </div>
         <p>A configuração interativa será carregada aqui.</p>
       </section>
+
+      <section
+        id="roleta-dialogo"
+        class="wheel-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="roleta-titulo"
+        aria-describedby="roleta-progresso"
+        hidden
+      >
+        <div class="wheel-dialog__panel">
+          <div class="wheel-dialog__heading">
+            <div>
+              <p class="section-kicker">Resultado em andamento</p>
+              <h2 id="roleta-titulo">Roleta dos times</h2>
+            </div>
+            <label class="sound-toggle">
+              <input id="roleta-som" type="checkbox">
+              <span>Ativar som</span>
+            </label>
+          </div>
+
+          <p id="roleta-jogador" class="wheel-player">Preparando o próximo jogador…</p>
+          <p id="roleta-progresso" class="wheel-progress">Sorteio 0 de 0</p>
+
+          <div class="wheel-stage">
+            <span class="wheel-pointer" aria-hidden="true"></span>
+            <svg
+              id="roleta-svg"
+              class="wheel"
+              viewBox="0 0 320 320"
+              role="img"
+              aria-labelledby="roleta-svg-titulo roleta-svg-descricao"
+            >
+              <title id="roleta-svg-titulo">Roleta visual de times</title>
+              <desc id="roleta-svg-descricao">
+                O resultado equivalente será informado em texto logo após o giro.
+              </desc>
+              <circle class="wheel__base" cx="160" cy="160" r="150"></circle>
+              <circle class="wheel__hub" cx="160" cy="160" r="28"></circle>
+            </svg>
+          </div>
+
+          <p id="roleta-resultado" class="wheel-result" aria-live="polite">
+            Aguardando o primeiro giro.
+          </p>
+          <button id="pular-roleta" class="wheel-skip" type="button">Pular animação</button>
+        </div>
+      </section>
     </main>
 
     <footer>
@@ -54,6 +103,8 @@
     </noscript>
 
     <script src="js/teams.js"></script>
+    <script src="js/draw-engine.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/wheel.js"></script>
   </body>
 </html>
-
