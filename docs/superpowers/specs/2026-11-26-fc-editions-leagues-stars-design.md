@@ -26,7 +26,7 @@ Ampliar o Arena Draft para que grupos no mesmo dispositivo escolham uma edição
 
 - HTML, CSS e JavaScript nativos, scripts clássicos e abertura por `file://`.
 - Nenhuma dependência, imagem, fonte ou dado remoto em tempo de execução.
-- Nomes factuais podem ser usados; os emblemas continuam originais, feitos com iniciais e cores.
+- Nomes factuais e escudos oficiais podem ser usados com base na autorização declarada pelo responsável pelo projeto. A aplicação registra a origem de cada arquivo e não presume que o download, por si só, transfira direitos.
 - O catálogo deve registrar a fonte e a data do recorte utilizado para cada edição.
 - Cada edição usa o catálogo estável do lançamento. Correções comprovadas podem ser aplicadas sem transformar o aplicativo em um serviço de atualização.
 
@@ -46,13 +46,29 @@ Cada `EditionProfile` contém `editionId`, `teamId`, `leagueId` (nulo para sele�
 
 O estado persistido adiciona `editionId`, filtros `leagueId`, `starMin`, `starMax` e `sortBy`. Preferências de habilitação e seleção serão mantidas por edição, evitando que trocar de FC destrua a configuração anterior.
 
+Em qualquer modo, a equipe elegível precisa estar simultaneamente disponível na edição, habilitada e selecionada. Habilitar torna possível selecionar; selecionar coloca no conjunto do sorteio. Desabilitar também remove da seleção, e reabilitar não seleciona automaticamente.
+
 ## Estrutura da interface
 
 A área principal terá navegação clara entre Sorteio rápido, Campeonato e Histórico. No topo da configuração, um seletor de edição mostra FC 24–27 e explica que os dados correspondem ao lançamento.
 
 Clubes serão apresentados em grupos recolhíveis `País → Liga → Times`, com contagem selecionada por liga. Seleções masculinas aparecem em uma seção separada. O usuário pode pesquisar, filtrar por país, liga e intervalo de estrelas, e ordenar por nome, liga ou estrelas crescentes/decrescentes.
 
-Cada cartão mostra emblema próprio, nome, liga ou região, estrelas e controles separados de habilitação e seleção. Ações em massa continuam limitadas ao conjunto atualmente visível. A interface deve oferecer ações úteis por grupo, como selecionar ou desmarcar uma liga inteira.
+Cada cartão mostra o escudo oficial disponível, nome, liga ou região, estrelas e controles separados de habilitação e seleção. Quando um ativo autorizado estiver ausente, usa iniciais e cores como fallback acessível. Ações em massa continuam limitadas ao conjunto atualmente visível. A interface deve oferecer ações úteis por grupo, como selecionar ou desmarcar uma liga inteira.
+
+## Direção visual
+
+A seleção de confronto seguirá a composição da referência aprovada: ambiente preto com iluminação dourada, cabeçalho compacto, dois painéis grandes `Casa` e `Fora`, liga no topo, nome e escudo centralizados, estrelas e atributos abaixo, setas para navegar e estado `Pronto`. O painel ativo recebe destaque dourado translúcido. A marca exibida será Arena Draft; logos, textos e elementos proprietários da interface da EA não serão copiados.
+
+Na configuração, a navegação por país, liga e time define o conjunto selecionado. Durante um confronto, a tela Casa/Fora apenas revela e permite consultar o par previamente sorteado; as setas não substituem nem manipulam o resultado. Um novo sorteio só é permitido antes de salvar o placar, conforme as regras do campeonato.
+
+O mesmo vocabulário visual será aplicado às telas de sorteio e campeonato: superfícies escuras, linhas douradas, tipografia forte, transições horizontais e comandos equivalentes no rodapé. Em celular, os painéis passam para sequência vertical sem perder a identificação de Casa/Fora nem esconder a ação principal.
+
+## Escudos e ativos locais
+
+Os escudos serão obtidos no FootyLogos somente para equipes confirmadas no catálogo FC 24–27. SVG é preferido; PNG transparente é o fallback. Os arquivos ficam dentro do projeto e nunca são carregados da rede durante o uso. Cada ativo terá metadados com `teamId`, URL do registro, data de acesso, formato e atribuição `FootyLogos.com`.
+
+Packs de uma temporada recente não determinam a presença de uma equipe em edições antigas. O processo cruza os escudos baixados com os perfis de cada edição. Um manifesto detecta arquivo ausente, duplicado ou não referenciado. O rodapé ou a área de créditos identifica FootyLogos como fonte de referência, sem sugerir que o site seja titular ou licenciador dos símbolos.
 
 Em telas pequenas, filtros avançados ficam recolhidos, grupos usam uma coluna e a ação principal permanece acessível sem provocar rolagem horizontal.
 
@@ -80,11 +96,11 @@ Quando somente dois jogadores terminarem empatados, o confronto direto agrega to
 
 O catálogo será produzido como arquivos JavaScript locais gerados a partir de fontes públicas verificáveis durante a implementação. A precedência será: base oficial de ratings da EA para estrelas; listagens oficiais de ligas e clubes da edição; depois uma base pública reconhecida apenas para preencher ou cruzar lacunas. Divergências serão registradas no inventário de dados e resolvidas em favor da fonte oficial mais próxima do lançamento. Um validador deve rejeitar IDs duplicados, ligas inexistentes, estrelas fora do intervalo ou fora dos passos de 0,5 e perfis que apontem para equipes desconhecidas.
 
-FC 27 será tratado com o mesmo recorte de lançamento. Se uma fonte confiável não permitir confirmar uma equipe ou nota, o item ficará no inventário de revisão e não entrará no catálogo executável. Uma edição só será marcada como completa quando todos os perfis incluídos tiverem fonte; as demais edições podem ser entregues antes dela sem dados inventados.
+FC 27 será tratado com o mesmo recorte de lançamento. Se uma fonte confiável não permitir confirmar uma equipe ou nota, o item ficará no inventário de revisão e não entrará no catálogo executável. Uma edição só será marcada como completa quando todos os perfis incluídos tiverem fonte. O desenvolvimento pode ser faseado internamente, mas a entrega final aceita exige FC 24, 25, 26 e 27 completos; nenhuma edição incompleta aparece no seletor.
 
 ## Persistência e migração
 
-O armazenamento ganhará uma nova versão. Dados válidos da versão atual serão migrados para a edição padrão mais recente, preservando jogadores e histórico. Seleções de equipes serão cruzadas com a edição escolhida. Falhas de migração retornam a padrões seguros sem apagar o estado em memória.
+O armazenamento ganhará uma nova versão. Dados válidos da versão atual serão migrados para a edição mais recente marcada como completa, que também será o padrão da primeira abertura e de backups legados sem `editionId`. Seleções de equipes serão cruzadas com a edição escolhida. Falhas de migração retornam a padrões seguros sem apagar o estado em memória.
 
 Históricos guardam um retrato mínimo do nome, edição, liga e estrelas para continuarem legíveis mesmo após correções futuras no catálogo.
 
@@ -107,6 +123,8 @@ Importação e exportação tratam backups completos de campeonatos, incluindo v
 - Sorteio sem repetição e registro correto da edição.
 - Calendários, classificação, desempates, chaves, folgas e pênaltis.
 - Fluxos por teclado, movimento reduzido, larguras a partir de 320 px e zero requisições externas.
+- Manifesto completo dos escudos, fallback acessível e ausência de URLs remotas no produto final.
+- Comparação visual da seleção Casa/Fora em desktop e da adaptação vertical no mobile.
 
 ## Sequência recomendada
 
