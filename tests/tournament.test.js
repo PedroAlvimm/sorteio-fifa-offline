@@ -7,6 +7,8 @@ const {
   createGroupKnockout,
   calculateGroupStandings,
   advanceGroupKnockout,
+  createBestOfThree,
+  canEditMatch,
   recordMatchScore,
 } = require('../js/tournament-engine.js');
 
@@ -115,4 +117,50 @@ test('twelve-player groups seed two best winners into byes and avoid immediate r
   firstRound.filter((match) => match.status === 'pending').forEach((match) => {
     assert.notEqual(groupByPlayer.get(match.homePlayerId), groupByPlayer.get(match.awayPlayerId));
   });
+});
+
+test('best of three requires two players and pre-creates three alternating matches', () => {
+  assert.throws(() => createBestOfThree({ players: makePlayers(3) }), RangeError);
+  const series = createBestOfThree({ players: makePlayers(2) });
+  assert.equal(series.matches.length, 3);
+  assert.deepEqual(series.matches.map((match) => match.homePlayerId), ['p1', 'p2', 'p1']);
+  assert.deepEqual(series.seriesWins, { p1: 0, p2: 0 });
+});
+
+test('knockout draw rejects absent or non-participant penalty winner', () => {
+  const knockout = createKnockout({ players: makePlayers(2), rng: () => 0.999 });
+  const final = knockout.matches[0];
+  assert.throws(() => recordMatchScore(knockout, final.id, { homeScore: 1, awayScore: 1 }), RangeError);
+  assert.throws(() => recordMatchScore(knockout, final.id, { homeScore: 1, awayScore: 1, penaltyWinnerId: 'intruso' }), RangeError);
+});
+
+test('best of three finishes 2-0 and cancels the unused third game', () => {
+  const series = createBestOfThree({ players: makePlayers(2) });
+  recordMatchScore(series, 'bo3-1', { homeScore: 2, awayScore: 0 });
+  recordMatchScore(series, 'bo3-2', { homeScore: 0, awayScore: 1 });
+  assert.equal(series.championId, 'p1');
+  assert.equal(series.matches[2].status, 'cancelled');
+  assert.equal(series.seriesWins.p1, 2);
+});
+
+test('best of three finishes 2-1 and accepts participant penalty winner', () => {
+  const series = createBestOfThree({ players: makePlayers(2) });
+  recordMatchScore(series, 'bo3-1', { homeScore: 0, awayScore: 1 });
+  recordMatchScore(series, 'bo3-2', { homeScore: 0, awayScore: 0, penaltyWinnerId: 'p1' });
+  recordMatchScore(series, 'bo3-3', { homeScore: 3, awayScore: 1 });
+  assert.equal(series.championId, 'p1');
+  assert.deepEqual(series.seriesWins, { p1: 2, p2: 1 });
+});
+
+test('dependent results lock earlier matches while round robin remains editable', () => {
+  const series = createBestOfThree({ players: makePlayers(2) });
+  recordMatchScore(series, 'bo3-1', { homeScore: 1, awayScore: 0 });
+  assert.equal(canEditMatch(series, 'bo3-1'), true);
+  recordMatchScore(series, 'bo3-2', { homeScore: 1, awayScore: 0 });
+  assert.equal(canEditMatch(series, 'bo3-1'), false);
+  assert.throws(() => recordMatchScore(series, 'bo3-1', { homeScore: 0, awayScore: 1 }), (error) => error.code === 'RESULT_LOCKED');
+
+  const league = createRoundRobin({ players: makePlayers(2) });
+  recordMatchScore(league, league.matches[0].id, { homeScore: 1, awayScore: 0 });
+  assert.equal(canEditMatch(league, league.matches[0].id), true);
 });

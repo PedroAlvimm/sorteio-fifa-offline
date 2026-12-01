@@ -348,6 +348,79 @@
     return tournament;
   }
 
+  function createBestOfThree({ players }) {
+    if (!Array.isArray(players) || players.length !== 2) {
+      throw new RangeError('Melhor de 3 exige exatamente 2 jogadores.');
+    }
+    const [first, second] = players.map((player) => player.id);
+    const pairs = [[first, second], [second, first], [first, second]];
+    return {
+      format: 'best-of-three',
+      players: players.map((player) => ({ ...player })),
+      matches: pairs.map(([homePlayerId, awayPlayerId], index) => ({
+        id: `bo3-${index + 1}`,
+        round: index + 1,
+        phase: `Jogo ${index + 1}`,
+        homePlayerId,
+        awayPlayerId,
+        homeTeamId: null,
+        awayTeamId: null,
+        homeScore: null,
+        awayScore: null,
+        penaltyWinnerId: null,
+        winnerId: null,
+        status: 'pending',
+      })),
+      seriesWins: { [first]: 0, [second]: 0 },
+      championId: null,
+    };
+  }
+
+  function canEditMatch(tournament, matchId) {
+    if (tournament.format === 'round-robin') return Boolean(tournament.matches.find((match) => match.id === matchId));
+    if (tournament.format === 'group-knockout') {
+      if (tournament.matches.some((match) => match.id === matchId)) return tournament.stage === 'groups';
+      return tournament.knockout ? canEditMatch(tournament.knockout, matchId) : false;
+    }
+    const match = tournament.matches.find((entry) => entry.id === matchId);
+    if (!match) return false;
+    if (tournament.format === 'best-of-three') {
+      const index = tournament.matches.indexOf(match);
+      return !tournament.matches.slice(index + 1).some((entry) => entry.status === 'completed');
+    }
+    if (tournament.format === 'knockout') {
+      let round = match.round;
+      let slot = match.slot;
+      while (round < tournament.totalRounds) {
+        round += 1;
+        slot = Math.floor(slot / 2);
+        const dependent = tournament.matches.find((entry) => entry.round === round && entry.slot === slot);
+        if (dependent?.status === 'completed') return false;
+      }
+    }
+    return true;
+  }
+
+  function syncBestOfThree(series) {
+    const ids = series.players.map((player) => player.id);
+    series.seriesWins = Object.fromEntries(ids.map((id) => [id, 0]));
+    series.championId = null;
+    if (series.matches[2].status === 'cancelled') series.matches[2].status = 'pending';
+    for (const match of series.matches) {
+      if (match.status !== 'completed') continue;
+      series.seriesWins[match.winnerId] += 1;
+      if (series.seriesWins[match.winnerId] === 2) {
+        series.championId = match.winnerId;
+        const index = series.matches.indexOf(match);
+        series.matches.slice(index + 1).forEach((remaining) => {
+          if (remaining.status === 'pending') remaining.status = 'cancelled';
+        });
+        break;
+      }
+    }
+    return series;
+  }
+
   function recordMatchScore(tournament, matchId, { homeScore, awayScore, penaltyWinnerId = null }) {
     const hs = Number(homeScore);
     const as = Number(awayScore);
@@ -363,8 +436,16 @@
     const match = tournament.matches.find((m) => m.id === matchId);
     if (!match) throw new RangeError('Partida não encontrada.');
 
-    if (tournament.format === 'knockout' && hs === as && !penaltyWinnerId) {
-      throw new RangeError('Empate no mata-mata exige vencedor nos pênaltis.');
+    if (!canEditMatch(tournament, matchId)) {
+      const error = new Error('Este resultado está bloqueado por uma partida posterior.');
+      error.code = 'RESULT_LOCKED';
+      throw error;
+    }
+    if (match.status === 'cancelled') throw new RangeError('Partida cancelada.');
+
+    const requiresWinner = ['knockout', 'best-of-three'].includes(tournament.format);
+    if (requiresWinner && hs === as && ![match.homePlayerId, match.awayPlayerId].includes(penaltyWinnerId)) {
+      throw new RangeError('Empate eliminatório exige um participante como vencedor nos pênaltis.');
     }
 
     match.homeScore = hs;
@@ -377,6 +458,9 @@
       syncKnockoutPropagation(tournament);
     } else if (tournament.format === 'group-knockout') {
       advanceGroupKnockout(tournament);
+    } else if (tournament.format === 'best-of-three') {
+      match.winnerId = hs > as ? match.homePlayerId : as > hs ? match.awayPlayerId : penaltyWinnerId;
+      syncBestOfThree(tournament);
     }
 
     return tournament;
@@ -389,6 +473,8 @@
     createGroupKnockout,
     calculateGroupStandings,
     advanceGroupKnockout,
+    createBestOfThree,
+    canEditMatch,
     recordMatchScore,
   });
 });
