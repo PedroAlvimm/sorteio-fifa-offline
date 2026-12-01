@@ -84,3 +84,11 @@ test('page navigation does not rebuild an in-progress tournament substage', () =
   assert.doesNotMatch(renderPage[1], /renderTournament\(\)/);
   assert.match(app, /renderTeams\(\);\s+renderTournament\(\);/);
 });
+
+test('mobile header wraps instead of creating a second horizontal scroller', () => {
+  const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const mobile = css.match(/@media \(max-width: 40rem\) \{([\s\S]*?)\n\}/)?.[1] || '';
+
+  assert.match(mobile, /\.mode-switcher\s*\{[^}]*flex-wrap:\s*wrap/i);
+  assert.match(mobile, /\.mode-switcher\s*\{[^}]*overflow-x:\s*visible/i);
+});

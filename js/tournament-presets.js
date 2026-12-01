@@ -20,6 +20,22 @@
     'best-of-three': 'best-of-three',
     'king-of-hill': 'king-of-hill',
   });
+  const allowedPresets = new Set(Object.values(tournamentModes));
+
+  function createPendingPresetState() {
+    let value = null;
+    return Object.freeze({
+      current: () => value,
+      set(preset) {
+        if (!allowedPresets.has(preset)) throw new TournamentPresetError('PRESET_UNKNOWN', { preset });
+        value = preset;
+        return value;
+      },
+      clear() {
+        value = null;
+      },
+    });
+  }
 
   function resolvePresetActivation({ modeId, hasActiveTournament }) {
     if (directModes[modeId]) return Object.freeze({ action: 'navigate', destination: directModes[modeId] });
@@ -29,5 +45,5 @@
     return Object.freeze({ action: 'apply-preset', destination: 'campeonatos', preset });
   }
 
-  return Object.freeze({ TournamentPresetError, resolvePresetActivation });
+  return Object.freeze({ TournamentPresetError, createPendingPresetState, resolvePresetActivation });
 });

@@ -736,8 +736,8 @@ footer {
 
   .site-header { align-items: stretch; }
   .brand { padding-inline: .15rem; }
-  .mode-switcher { width: 100%; padding-bottom: .25rem; }
-  .mode-tab { flex: 0 0 auto; padding-inline: .85rem; }
+  .mode-switcher { width: 100%; padding-bottom: .25rem; overflow-x: visible; flex-wrap: wrap; }
+  .mode-tab { flex: 1 1 6rem; padding-inline: .55rem; }
   .home-shell { padding: .55rem; }
   .home-mode-preview { grid-template-columns: 1fr; min-height: 34rem; clip-path: none; }
   .home-mode-preview__copy { align-self: end; padding: 1.35rem; }

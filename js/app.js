@@ -1022,7 +1022,7 @@
     { id: 'king-of-hill', destination: 'campeonatos', preset: 'king-of-hill', title: 'Rei da Mesa', description: 'O vencedor permanece. A fila gira até surgir o dono da arena.', meta: ['3–16 jogadores', 'Fila dinâmica', 'Meta de vitórias'] },
   ];
   const modeHub = window.ArenaModeHub.createModeHub({ modes: homeModes, initialId: 'kickoff' });
-  let pendingTournamentPreset = null;
+  const pendingTournamentPreset = window.ArenaTournamentPresets.createPendingPresetState();
 
   function renderHomeMode(modeId) {
     const mode = homeModes.find((entry) => entry.id === modeId);
@@ -1045,18 +1045,18 @@
   }
 
   function activateHomeMode() {
+    pendingTournamentPreset.clear();
+    $('torneio-active-choice').hidden = true;
     const mode = modeHub.activate();
     const decision = window.ArenaTournamentPresets.resolvePresetActivation({
       modeId: mode.id,
       hasActiveTournament: Boolean(tournament),
     });
     if (decision.action === 'apply-preset') {
-      pendingTournamentPreset = null;
-      $('torneio-active-choice').hidden = true;
       $('torneio-formato').value = decision.preset;
       renderTournamentPlayerInputs();
     } else if (decision.action === 'resume-active') {
-      pendingTournamentPreset = mode.preset;
+      pendingTournamentPreset.set(mode.preset);
       $('torneio-active-choice').hidden = false;
     }
     focusPageAfterNavigation = true;
@@ -1083,13 +1083,13 @@
   $('home-mode-play').onclick = activateHomeMode;
   $('torneio-continuar-btn').onclick = () => {
     $('torneio-active-choice').hidden = true;
-    pendingTournamentPreset = null;
+    pendingTournamentPreset.clear();
   };
   $('torneio-substituir-btn').onclick = () => {
-    if (!pendingTournamentPreset) return;
+    const preset = pendingTournamentPreset.current();
+    if (!preset) return;
     if (!window.confirm('Encerrar o campeonato atual e criar um novo neste modo?')) return;
-    const preset = pendingTournamentPreset;
-    pendingTournamentPreset = null;
+    pendingTournamentPreset.clear();
     tournament = null;
     saveTournament();
     $('torneio-active-choice').hidden = true;
@@ -1127,6 +1127,8 @@
   navigation.subscribe((pageId) => renderPage(pageId));
   document.querySelectorAll('[data-page-target]').forEach((control) => {
     control.addEventListener('click', () => {
+      pendingTournamentPreset.clear();
+      $('torneio-active-choice').hidden = true;
       focusPageAfterNavigation = true;
       const previousPage = navigation.current();
       navigation.goTo(control.dataset.pageTarget);
