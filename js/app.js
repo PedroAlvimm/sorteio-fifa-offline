@@ -1022,6 +1022,7 @@
     { id: 'king-of-hill', destination: 'campeonatos', preset: 'king-of-hill', title: 'Rei da Mesa', description: 'O vencedor permanece. A fila gira até surgir o dono da arena.', meta: ['3–16 jogadores', 'Fila dinâmica', 'Meta de vitórias'] },
   ];
   const modeHub = window.ArenaModeHub.createModeHub({ modes: homeModes, initialId: 'kickoff' });
+  let pendingTournamentPreset = null;
 
   function renderHomeMode(modeId) {
     const mode = homeModes.find((entry) => entry.id === modeId);
@@ -1045,9 +1046,22 @@
 
   function activateHomeMode() {
     const mode = modeHub.activate();
+    const decision = window.ArenaTournamentPresets.resolvePresetActivation({
+      modeId: mode.id,
+      hasActiveTournament: Boolean(tournament),
+    });
+    if (decision.action === 'apply-preset') {
+      pendingTournamentPreset = null;
+      $('torneio-active-choice').hidden = true;
+      $('torneio-formato').value = decision.preset;
+      renderTournamentPlayerInputs();
+    } else if (decision.action === 'resume-active') {
+      pendingTournamentPreset = mode.preset;
+      $('torneio-active-choice').hidden = false;
+    }
     focusPageAfterNavigation = true;
     const previousPage = navigation.current();
-    navigation.goTo(mode.destination);
+    navigation.goTo(decision.destination);
     if (navigation.current() === previousPage) focusPageAfterNavigation = false;
   }
 
@@ -1067,6 +1081,21 @@
     });
   });
   $('home-mode-play').onclick = activateHomeMode;
+  $('torneio-continuar-btn').onclick = () => {
+    $('torneio-active-choice').hidden = true;
+    pendingTournamentPreset = null;
+  };
+  $('torneio-substituir-btn').onclick = () => {
+    if (!pendingTournamentPreset) return;
+    if (!window.confirm('Encerrar o campeonato atual e criar um novo neste modo?')) return;
+    const preset = pendingTournamentPreset;
+    pendingTournamentPreset = null;
+    tournament = null;
+    saveTournament();
+    $('torneio-active-choice').hidden = true;
+    $('torneio-formato').value = preset;
+    renderTournament();
+  };
   renderHomeMode(modeHub.current());
 
   function renderPage(pageId) {

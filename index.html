@@ -212,6 +212,11 @@
           <button id="torneio-novo-btn" type="button" hidden>Novo campeonato</button>
         </div>
 
+        <div id="torneio-active-choice" class="tournament-active-choice" hidden>
+          <div><strong>Há um campeonato em andamento</strong><p>Continue de onde parou ou encerre-o para abrir o modo selecionado.</p></div>
+          <div><button id="torneio-continuar-btn" type="button">Continuar campeonato</button><button id="torneio-substituir-btn" type="button">Criar novo neste modo</button></div>
+        </div>
+
         <div id="torneio-setup" class="tournament-setup">
           <div class="tournament-card">
             <h3 class="tournament-card__title">Regras do Campeonato</h3>
@@ -240,6 +245,9 @@
                   <option value="round-robin-1">Pontos corridos (Turno único)</option>
                   <option value="round-robin-2">Pontos corridos (Ida e volta)</option>
                   <option value="knockout">Mata-mata (Eliminação direta)</option>
+                  <option value="group-knockout">Fase de grupos + Mata-mata</option>
+                  <option value="best-of-three">Melhor de 3</option>
+                  <option value="king-of-hill">Rei da Mesa</option>
                 </select>
               </label>
               <label>
@@ -470,6 +478,7 @@
     <script src="js/tournament-engine.js"></script>
     <script src="js/navigation.js"></script>
     <script src="js/mode-hub.js"></script>
+    <script src="js/tournament-presets.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>
