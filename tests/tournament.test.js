@@ -8,6 +8,7 @@ const {
   calculateGroupStandings,
   advanceGroupKnockout,
   createBestOfThree,
+  createKingOfHill,
   canEditMatch,
   recordMatchScore,
 } = require('../js/tournament-engine.js');
@@ -163,4 +164,41 @@ test('dependent results lock earlier matches while round robin remains editable'
   const league = createRoundRobin({ players: makePlayers(2) });
   recordMatchScore(league, league.matches[0].id, { homeScore: 1, awayScore: 0 });
   assert.equal(canEditMatch(league, league.matches[0].id), true);
+});
+
+test('king of the hill validates player count and target then creates one actionable match', () => {
+  assert.throws(() => createKingOfHill({ players: makePlayers(2) }), RangeError);
+  assert.throws(() => createKingOfHill({ players: makePlayers(17) }), RangeError);
+  assert.throws(() => createKingOfHill({ players: makePlayers(3), targetWins: 1 }), RangeError);
+  assert.throws(() => createKingOfHill({ players: makePlayers(3), targetWins: 6 }), RangeError);
+  const tournament = createKingOfHill({ players: makePlayers(3), targetWins: 2, rng: () => 0.999 });
+  assert.equal(tournament.currentKingId, 'p1');
+  assert.deepEqual(tournament.queue, ['p2', 'p3']);
+  assert.equal(tournament.matches.length, 1);
+  assert.deepEqual(Object.keys(tournament.wins), ['p1', 'p2', 'p3']);
+});
+
+test('king of the hill rotates losers, preserves cumulative wins and crowns target winner', () => {
+  const tournament = createKingOfHill({ players: makePlayers(3), targetWins: 2, rng: () => 0.999 });
+  recordMatchScore(tournament, 'koh-1', { homeScore: 1, awayScore: 0 });
+  assert.equal(tournament.currentKingId, 'p1');
+  assert.deepEqual(tournament.queue, ['p3', 'p2']);
+  recordMatchScore(tournament, 'koh-2', { homeScore: 0, awayScore: 1 });
+  assert.equal(tournament.currentKingId, 'p3');
+  assert.deepEqual(tournament.queue, ['p2', 'p1']);
+  recordMatchScore(tournament, 'koh-3', { homeScore: 0, awayScore: 1 });
+  recordMatchScore(tournament, 'koh-4', { homeScore: 0, awayScore: 0, penaltyWinnerId: 'p1' });
+  assert.equal(tournament.championId, 'p1');
+  assert.equal(tournament.wins.p1, 2);
+  assert.equal(tournament.matches.length, 4);
+});
+
+test('king of the hill requires participant penalty winner and locks prior result after progression', () => {
+  const tournament = createKingOfHill({ players: makePlayers(3), rng: () => 0.999 });
+  assert.throws(() => recordMatchScore(tournament, 'koh-1', { homeScore: 1, awayScore: 1, penaltyWinnerId: 'intruso' }), RangeError);
+  recordMatchScore(tournament, 'koh-1', { homeScore: 1, awayScore: 0 });
+  assert.equal(canEditMatch(tournament, 'koh-1'), true);
+  recordMatchScore(tournament, 'koh-2', { homeScore: 1, awayScore: 0 });
+  assert.equal(canEditMatch(tournament, 'koh-1'), false);
+  assert.throws(() => recordMatchScore(tournament, 'koh-1', { homeScore: 0, awayScore: 1 }), (error) => error.code === 'RESULT_LOCKED');
 });

@@ -388,6 +388,10 @@
       const index = tournament.matches.indexOf(match);
       return !tournament.matches.slice(index + 1).some((entry) => entry.status === 'completed');
     }
+    if (tournament.format === 'king-of-hill') {
+      const index = tournament.matches.indexOf(match);
+      return !tournament.matches.slice(index + 1).some((entry) => entry.status === 'completed');
+    }
     if (tournament.format === 'knockout') {
       let round = match.round;
       let slot = match.slot;
@@ -421,6 +425,44 @@
     return series;
   }
 
+  function createKingMatch(number, kingId, challengerId) {
+    return {
+      id: `koh-${number}`,
+      round: number,
+      phase: `Desafio ${number}`,
+      homePlayerId: kingId,
+      awayPlayerId: challengerId,
+      homeTeamId: null,
+      awayTeamId: null,
+      homeScore: null,
+      awayScore: null,
+      penaltyWinnerId: null,
+      winnerId: null,
+      status: 'pending',
+    };
+  }
+
+  function createKingOfHill({ players, targetWins = 3, rng = Math.random }) {
+    if (!Array.isArray(players) || players.length < 3 || players.length > 16) {
+      throw new RangeError('Rei da Mesa exige de 3 a 16 jogadores.');
+    }
+    if (!Number.isInteger(targetWins) || targetWins < 2 || targetWins > 5) {
+      throw new RangeError('A meta deve ficar entre 2 e 5 vitórias.');
+    }
+    const order = shuffle(players, rng).map((player) => player.id);
+    const currentKingId = order.shift();
+    return {
+      format: 'king-of-hill',
+      players: players.map((player) => ({ ...player })),
+      queue: order,
+      currentKingId,
+      targetWins,
+      wins: Object.fromEntries(players.map((player) => [player.id, 0])),
+      matches: [createKingMatch(1, currentKingId, order[0])],
+      championId: null,
+    };
+  }
+
   function recordMatchScore(tournament, matchId, { homeScore, awayScore, penaltyWinnerId = null }) {
     const hs = Number(homeScore);
     const as = Number(awayScore);
@@ -443,7 +485,7 @@
     }
     if (match.status === 'cancelled') throw new RangeError('Partida cancelada.');
 
-    const requiresWinner = ['knockout', 'best-of-three'].includes(tournament.format);
+    const requiresWinner = ['knockout', 'best-of-three', 'king-of-hill'].includes(tournament.format);
     if (requiresWinner && hs === as && ![match.homePlayerId, match.awayPlayerId].includes(penaltyWinnerId)) {
       throw new RangeError('Empate eliminatório exige um participante como vencedor nos pênaltis.');
     }
@@ -461,6 +503,23 @@
     } else if (tournament.format === 'best-of-three') {
       match.winnerId = hs > as ? match.homePlayerId : as > hs ? match.awayPlayerId : penaltyWinnerId;
       syncBestOfThree(tournament);
+    } else if (tournament.format === 'king-of-hill') {
+      match.winnerId = hs > as ? match.homePlayerId : as > hs ? match.awayPlayerId : penaltyWinnerId;
+      tournament.wins[match.winnerId] += 1;
+      if (tournament.wins[match.winnerId] >= tournament.targetWins) {
+        tournament.currentKingId = match.winnerId;
+        tournament.championId = match.winnerId;
+      } else {
+        const challengerId = tournament.queue.shift();
+        const loserId = match.winnerId === tournament.currentKingId ? challengerId : tournament.currentKingId;
+        tournament.currentKingId = match.winnerId;
+        tournament.queue.push(loserId);
+        tournament.matches.push(createKingMatch(
+          tournament.matches.length + 1,
+          tournament.currentKingId,
+          tournament.queue[0],
+        ));
+      }
     }
 
     return tournament;
@@ -474,6 +533,7 @@
     calculateGroupStandings,
     advanceGroupKnockout,
     createBestOfThree,
+    createKingOfHill,
     canEditMatch,
     recordMatchScore,
   });
