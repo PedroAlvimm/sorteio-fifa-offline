@@ -57,8 +57,22 @@ test('home portal is the only initial page and every navigation target resolves'
   assert.equal(pages.filter(({ tag }) => !/\shidden(?:\s|>)/i.test(tag)).length, 1);
   assert.equal(pages.find(({ tag }) => !/\shidden(?:\s|>)/i.test(tag)).id, 'inicio');
   assert.match(html, /id=["']inicio-shell["']/i);
-  assert.match(html, />\s*Começar sorteio\s*</i);
-  assert.equal((html.match(/class=["']home-mode-card["']/g) || []).length, 4);
+  const home = html.match(/<section id=["']inicio-shell["'][\s\S]*?<\/section>/i)?.[0] || '';
+  const modeIds = [...home.matchAll(/data-mode-id=["']([^"']+)["']/gi)].map((match) => match[1]);
+  assert.deepEqual(modeIds, [
+    'kickoff',
+    'quick-draw',
+    'round-robin',
+    'knockout',
+    'group-knockout',
+    'best-of-three',
+    'king-of-hill',
+  ]);
+  assert.match(home, /id=["']home-mode-preview["']/i);
+  assert.match(home, /id=["']home-mode-title["']/i);
+  assert.match(home, /id=["']home-mode-play["']/i);
+  assert.equal((home.match(/id=["']home-mode-play["']/gi) || []).length, 1);
+  assert.doesNotMatch(home, /[🏆↻◷🎮⚽👑]/u);
   assert.doesNotMatch(html, /class=["'][^"']*offline-badge/i);
 });
 

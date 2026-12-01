@@ -1012,6 +1012,62 @@
   const pageIds = ['inicio', 'kickoff', 'sorteio', 'campeonatos', 'historico'];
   const navigation = window.ArenaNavigation.createNavigation({ pageIds, initialPage: 'inicio' });
   let focusPageAfterNavigation = false;
+  const homeModes = [
+    { id: 'kickoff', destination: 'kickoff', title: 'Kick-Off', description: 'Escolha os dois clubes e comece uma partida sem sorteio.', meta: ['2 jogadores', 'Partida rápida', 'Escolha manual'] },
+    { id: 'quick-draw', destination: 'sorteio', title: 'Sorteio Rápido', description: 'Distribua times pela roleta e deixe cada confronto começar no acaso.', meta: ['2–16 jogadores', 'Roleta', '1–3 times por pessoa'] },
+    { id: 'round-robin', destination: 'campeonatos', preset: 'round-robin-1', title: 'Pontos Corridos', description: 'Todos se enfrentam e cada ponto pesa até a última rodada.', meta: ['2–16 jogadores', 'Tabela completa', 'Turno ou ida e volta'] },
+    { id: 'knockout', destination: 'campeonatos', preset: 'knockout', title: 'Mata-mata', description: 'Perdeu, saiu. Avance pela chave até levantar a taça.', meta: ['2–16 jogadores', 'Eliminação direta', 'Pênaltis'] },
+    { id: 'group-knockout', destination: 'campeonatos', preset: 'group-knockout', title: 'Grupos + Mata-mata', description: 'Sobreviva à fase de grupos e decida o título na chave final.', meta: ['4, 8, 12 ou 16', 'Duas fases', 'Classificação + chave'] },
+    { id: 'best-of-three', destination: 'campeonatos', preset: 'best-of-three', title: 'Melhor de 3', description: 'Uma rivalidade direta: o primeiro a vencer duas partidas leva a série.', meta: ['2 jogadores', 'Até 3 jogos', 'Primeiro a 2 vitórias'] },
+    { id: 'king-of-hill', destination: 'campeonatos', preset: 'king-of-hill', title: 'Rei da Mesa', description: 'O vencedor permanece. A fila gira até surgir o dono da arena.', meta: ['3–16 jogadores', 'Fila dinâmica', 'Meta de vitórias'] },
+  ];
+  const modeHub = window.ArenaModeHub.createModeHub({ modes: homeModes, initialId: 'kickoff' });
+
+  function renderHomeMode(modeId) {
+    const mode = homeModes.find((entry) => entry.id === modeId);
+    const modeIndex = homeModes.findIndex((entry) => entry.id === modeId);
+    if (!mode) return;
+    $('home-mode-preview').className = `home-mode-preview home-mode-preview--${mode.id}`;
+    $('home-mode-index').textContent = `${String(modeIndex + 1).padStart(2, '0')} / ${String(homeModes.length).padStart(2, '0')}`;
+    $('home-mode-title').textContent = mode.title;
+    $('home-mode-description').textContent = mode.description;
+    $('home-mode-meta').replaceChildren(...mode.meta.map((text) => {
+      const item = document.createElement('span');
+      item.textContent = text;
+      return item;
+    }));
+    document.querySelectorAll('[data-mode-id]').forEach((option) => {
+      const selected = option.dataset.modeId === mode.id;
+      option.setAttribute('aria-selected', String(selected));
+      option.tabIndex = selected ? 0 : -1;
+    });
+  }
+
+  function activateHomeMode() {
+    const mode = modeHub.activate();
+    focusPageAfterNavigation = true;
+    const previousPage = navigation.current();
+    navigation.goTo(mode.destination);
+    if (navigation.current() === previousPage) focusPageAfterNavigation = false;
+  }
+
+  modeHub.subscribe((modeId) => renderHomeMode(modeId));
+  document.querySelectorAll('[data-mode-id]').forEach((option) => {
+    option.addEventListener('click', () => modeHub.select(option.dataset.modeId));
+    option.addEventListener('dblclick', activateHomeMode);
+    option.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        const selected = modeHub.step(event.key === 'ArrowRight' ? 1 : -1);
+        document.querySelector(`[data-mode-id="${selected}"]`)?.focus();
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        activateHomeMode();
+      }
+    });
+  });
+  $('home-mode-play').onclick = activateHomeMode;
+  renderHomeMode(modeHub.current());
 
   function renderPage(pageId) {
     document.querySelectorAll('[data-app-page]').forEach((page) => {

@@ -39,43 +39,29 @@
 
     <main id="conteudo">
       <section id="inicio-shell" class="home-shell" data-app-page="inicio" aria-labelledby="inicio-page-title">
-        <div class="home-intro">
-          <p class="section-kicker">Sorteios e campeonatos no mesmo lugar</p>
-          <h2 id="inicio-page-title">Escolha como a próxima partida vai começar.</h2>
-          <p>
-            Selecione times manualmente, distribua equipes pela roleta ou organize um
-            campeonato completo com seus amigos.
-          </p>
-          <button class="primary-action home-cta" type="button" data-page-target="sorteio">
-            Começar sorteio
-          </button>
+        <div id="home-mode-preview" class="home-mode-preview home-mode-preview--kickoff">
+          <div class="home-mode-preview__copy">
+            <p class="section-kicker">Arena Draft · Modos de jogo</p>
+            <h2 id="inicio-page-title" class="visually-hidden">Central de modos</h2>
+            <p id="home-mode-index" class="home-mode-index">01 / 07</p>
+            <h3 id="home-mode-title">Kick-Off</h3>
+            <p id="home-mode-description">Escolha os dois clubes e comece uma partida sem sorteio.</p>
+            <div id="home-mode-meta" class="home-mode-meta" aria-label="Informações do modo">
+              <span>2 jogadores</span><span>Partida rápida</span><span>Escolha manual</span>
+            </div>
+            <button id="home-mode-play" class="primary-action home-mode-play" type="button">Jogar agora</button>
+          </div>
+          <div class="home-mode-preview__motif" aria-hidden="true"><span></span><span></span><span></span></div>
         </div>
 
-        <div class="home-mode-grid" aria-label="Modos do Arena Draft">
-          <button class="home-mode-card" type="button" data-page-target="kickoff">
-            <span class="home-mode-card__icon" aria-hidden="true">VS</span>
-            <strong>Kick-Off</strong>
-            <span>Escolha manualmente Casa e Fora para uma partida rápida.</span>
-            <span class="home-mode-card__action">Abrir modo</span>
-          </button>
-          <button class="home-mode-card" type="button" data-page-target="sorteio">
-            <span class="home-mode-card__icon" aria-hidden="true">↻</span>
-            <strong>Sorteio rápido</strong>
-            <span>Distribua de um a três times entre jogadores usando a roleta.</span>
-            <span class="home-mode-card__action">Abrir modo</span>
-          </button>
-          <button class="home-mode-card" type="button" data-page-target="campeonatos">
-            <span class="home-mode-card__icon" aria-hidden="true">🏆</span>
-            <strong>Campeonatos</strong>
-            <span>Crie pontos corridos ou mata-mata com placares e classificação.</span>
-            <span class="home-mode-card__action">Abrir modo</span>
-          </button>
-          <button class="home-mode-card" type="button" data-page-target="historico">
-            <span class="home-mode-card__icon" aria-hidden="true">◷</span>
-            <strong>Histórico</strong>
-            <span>Consulte os sorteios e resultados salvos neste dispositivo.</span>
-            <span class="home-mode-card__action">Abrir modo</span>
-          </button>
+        <div class="home-mode-rail" role="listbox" aria-label="Escolha um modo de jogo">
+          <button class="home-mode-option" type="button" role="option" data-mode-id="kickoff" aria-selected="true" tabindex="0"><span>01</span><strong>Kick-Off</strong><small>2 jogadores</small></button>
+          <button class="home-mode-option" type="button" role="option" data-mode-id="quick-draw" aria-selected="false" tabindex="-1"><span>02</span><strong>Sorteio Rápido</strong><small>2–16 jogadores</small></button>
+          <button class="home-mode-option" type="button" role="option" data-mode-id="round-robin" aria-selected="false" tabindex="-1"><span>03</span><strong>Pontos Corridos</strong><small>2–16 jogadores</small></button>
+          <button class="home-mode-option" type="button" role="option" data-mode-id="knockout" aria-selected="false" tabindex="-1"><span>04</span><strong>Mata-mata</strong><small>2–16 jogadores</small></button>
+          <button class="home-mode-option" type="button" role="option" data-mode-id="group-knockout" aria-selected="false" tabindex="-1"><span>05</span><strong>Grupos + Mata-mata</strong><small>4, 8, 12 ou 16</small></button>
+          <button class="home-mode-option" type="button" role="option" data-mode-id="best-of-three" aria-selected="false" tabindex="-1"><span>06</span><strong>Melhor de 3</strong><small>2 jogadores</small></button>
+          <button class="home-mode-option" type="button" role="option" data-mode-id="king-of-hill" aria-selected="false" tabindex="-1"><span>07</span><strong>Rei da Mesa</strong><small>3–16 jogadores</small></button>
         </div>
       </section>
 
