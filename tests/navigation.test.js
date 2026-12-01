@@ -51,3 +51,28 @@ test('navigation never mutates caller-owned application state', () => {
 
   assert.equal(JSON.stringify(applicationState), before);
 });
+
+test('transient flows return to the page where they started', () => {
+  const navigation = createNavigation({ pageIds, initialPage: 'inicio' });
+
+  navigation.goTo('kickoff');
+  assert.equal(navigation.beginFlow(), 'kickoff');
+  navigation.goTo('historico');
+  assert.equal(navigation.endFlow(), 'kickoff');
+  assert.equal(navigation.current(), 'kickoff');
+
+  navigation.goTo('sorteio');
+  assert.equal(navigation.beginFlow(), 'sorteio');
+  navigation.goTo('inicio');
+  assert.equal(navigation.endFlow(), 'sorteio');
+  assert.equal(navigation.current(), 'sorteio');
+});
+
+test('closing an already finished transient flow is a no-op', () => {
+  const navigation = createNavigation({ pageIds, initialPage: 'sorteio' });
+
+  navigation.beginFlow();
+  assert.equal(navigation.endFlow(), 'sorteio');
+  assert.equal(navigation.endFlow(), 'sorteio');
+  assert.equal(navigation.current(), 'sorteio');
+});

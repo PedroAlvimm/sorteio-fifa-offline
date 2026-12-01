@@ -19,6 +19,7 @@
       throw new NavigationError('PAGE_UNKNOWN', { pageId: initialPage });
     }
     let activePage = initialPage;
+    let flowOrigin = null;
     const listeners = new Set();
 
     function current() {
@@ -42,7 +43,22 @@
       return function unsubscribe() { listeners.delete(listener); };
     }
 
-    return Object.freeze({ current, goTo, subscribe });
+    function beginFlow(originPage = activePage) {
+      if (!knownPageSet.has(originPage)) {
+        throw new NavigationError('PAGE_UNKNOWN', { pageId: originPage });
+      }
+      flowOrigin = originPage;
+      return flowOrigin;
+    }
+
+    function endFlow() {
+      if (flowOrigin === null) return activePage;
+      const destination = flowOrigin;
+      flowOrigin = null;
+      return goTo(destination);
+    }
+
+    return Object.freeze({ current, goTo, subscribe, beginFlow, endFlow });
   }
 
   return Object.freeze({ NavigationError, createNavigation });

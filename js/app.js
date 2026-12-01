@@ -355,7 +355,8 @@
     });
   }
 
-  function renderResults(assignments) {
+  function openResult(assignments, originPage) {
+    navigation.beginFlow(originPage);
     $('lista-resultados').replaceChildren(
       ...assignments.map((entry) => {
         const card = document.createElement('article');
@@ -383,6 +384,13 @@
     );
     $('resultados-sorteio').hidden = false;
     $('resultados-sorteio').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function closeResult() {
+    $('resultados-sorteio').hidden = true;
+    const destination = navigation.endFlow();
+    const focusTarget = destination === 'sorteio' ? $('iniciar-sorteio') : document.querySelector(`[data-app-page="${destination}"] h1, [data-app-page="${destination}"] h2`);
+    if (focusTarget) focusTarget.focus({ preventScroll: true });
   }
 
   function renderHistory() {
@@ -435,6 +443,7 @@
   }
 
   function startDraw() {
+    const originPage = navigation.current();
     $('mensagem-validacao').textContent = '';
     const eligible = window.FifaDraw.getEligibleTeams(teams, state.enabledIds, state.selectedIds);
     let drawResult;
@@ -506,7 +515,7 @@
           assignments,
         });
         save();
-        renderResults(assignments);
+        openResult(assignments, originPage);
         renderHistory();
       },
     });
@@ -572,10 +581,7 @@
 
   $('iniciar-sorteio').onclick = startDraw;
   $('sortear-novamente').onclick = startDraw;
-  $('voltar-config').onclick = () => {
-    $('resultados-sorteio').hidden = true;
-    $('iniciar-sorteio').focus();
-  };
+  $('voltar-config').onclick = closeResult;
   $('pular-roleta').onclick = () => {
     if (activeSequence) activeSequence.skip();
   };

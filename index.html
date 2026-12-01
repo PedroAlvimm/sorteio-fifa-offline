@@ -87,11 +87,22 @@
             <span class="fifa-topbar__sep" aria-hidden="true">|</span>
             <h2 id="fifa-stage-titulo" class="fifa-topbar__sub">Selecionar Times</h2>
           </div>
+          <p class="fifa-topbar__intro">Monte o confronto, confirme os dois lados e leve a partida para o sofá.</p>
+        </div>
+
+        <div class="fifa-commandbar" aria-label="Ações do confronto">
+          <p><strong>Como usar:</strong> escolha o país, navegue pelos clubes e marque cada lado como pronto.</p>
           <div class="fifa-topbar__right">
-            <button id="fifa-sortear-ambos" class="fifa-top-btn fifa-top-btn--gold" type="button">
-              Sortear Casa × Fora
-            </button>
-            <button id="fifa-trocar-lados" class="fifa-top-btn" type="button">Inverter</button>
+            <div class="fifa-action-group">
+              <span>Sorteio</span>
+              <button id="fifa-sortear-ambos" class="fifa-top-btn fifa-top-btn--gold" type="button">
+                Sortear Casa × Fora
+              </button>
+            </div>
+            <div class="fifa-action-group">
+              <span>Confronto</span>
+              <button id="fifa-trocar-lados" class="fifa-top-btn" type="button">Inverter lados</button>
+            </div>
           </div>
         </div>
 
@@ -430,7 +441,7 @@
           </div>
           <div class="results-actions">
             <button id="sortear-novamente" class="primary-action" type="button">Sortear novamente</button>
-            <button id="voltar-config" type="button">Voltar à configuração</button>
+            <button id="voltar-config" type="button">Voltar ao modo</button>
           </div>
         </div>
         <div id="lista-resultados" class="results-grid" aria-live="polite"></div>
