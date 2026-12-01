@@ -29,15 +29,158 @@
         team.name.toLocaleLowerCase('pt-BR').includes(state.search.toLocaleLowerCase('pt-BR')),
     );
 
-  function createTeamVisual(team) {
+  function createTeamVisual(team, size = 'md') {
     if (window.FifaCrests && typeof window.FifaCrests.createTeamVisual === 'function') {
-      return window.FifaCrests.createTeamVisual(team);
+      return window.FifaCrests.createTeamVisual(team, size);
     }
     const badge = document.createElement('span');
     badge.className = 'team-badge';
     badge.textContent = team.initials;
     badge.style.background = `linear-gradient(135deg, ${team.colors[0]}, ${team.colors[1]})`;
     return badge;
+  }
+
+  function getTeamRatings(team) {
+    let seed = 0;
+    for (let i = 0; i < team.id.length; i += 1) seed = (seed * 31 + team.id.charCodeAt(i)) % 97;
+    const base = team.tier === 'elite' ? 83 : team.tier === 'competitivo' ? 77 : 71;
+    const atq = Math.min(92, base + (seed % 6));
+    const mei = Math.min(91, base + ((seed >> 2) % 6));
+    const def = Math.min(90, base + ((seed >> 3) % 6));
+    const stars = team.tier === 'elite' ? (seed % 2 === 0 ? 5 : 4.5) : team.tier === 'competitivo' ? 4 : 3.5;
+    return { atq, mei, def, stars };
+  }
+
+  function renderStarsText(stars) {
+    const full = Math.floor(stars);
+    const half = stars % 1 >= 0.5 ? 1 : 0;
+    const empty = 5 - full - half;
+    return `${'★'.repeat(full)}${half ? '½' : ''}${'☆'.repeat(empty)}`;
+  }
+
+  const fifaCountries = [
+    'Todos',
+    ...[...new Set(teams.map((t) => t.country))].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+  ];
+
+  const fifaState = {
+    activeSide: 'away',
+    home: { country: 'Brasil', teamId: 'santos', ready: false },
+    away: { country: 'Brasil', teamId: 'palmeiras', ready: false },
+  };
+
+  function getFifaPool(country) {
+    return country === 'Todos' ? teams : teams.filter((t) => t.country === country);
+  }
+
+  function setFifaActiveSide(side) {
+    fifaState.activeSide = side;
+    $('fifa-panel-home').dataset.active = String(side === 'home');
+    $('fifa-panel-away').dataset.active = String(side === 'away');
+    $('fifa-active-indicator').textContent = `Painel ativo: ${side === 'home' ? 'CASA' : 'FORA'}`;
+  }
+
+  function renderFifaSide(side) {
+    const slot = fifaState[side];
+    const pool = getFifaPool(slot.country);
+    const team = pool.find((t) => t.id === slot.teamId) || pool[0] || teams[0];
+    slot.teamId = team.id;
+
+    const panel = $(`fifa-panel-${side}`);
+    panel.dataset.ready = String(slot.ready);
+    panel.dataset.active = String(fifaState.activeSide === side);
+    $(`fifa-${side}-player`).textContent =
+      (state.players[side === 'home' ? 0 : 1] && state.players[side === 'home' ? 0 : 1].name) ||
+      (side === 'home' ? 'Jogador 1' : 'Jogador 2');
+    $(`fifa-${side}-country`).textContent = slot.country;
+    $(`fifa-${side}-crest`).replaceChildren(createTeamVisual(team, 'xl'));
+    $(`fifa-${side}-name`).textContent = team.name;
+
+    const ratings = getTeamRatings(team);
+    const starsEl = $(`fifa-${side}-stars`);
+    starsEl.textContent = renderStarsText(ratings.stars);
+    starsEl.setAttribute('aria-label', `${ratings.stars} de 5 estrelas`);
+
+    const statsEl = $(`fifa-${side}-stats`);
+    statsEl.replaceChildren(
+      ...[
+        ['ATA', ratings.atq],
+        ['MEI', ratings.mei],
+        ['DEF', ratings.def],
+      ].map(([label, val]) => {
+        const box = document.createElement('div');
+        box.className = 'fifa-stat';
+        const l = document.createElement('span');
+        l.className = 'fifa-stat__label';
+        l.textContent = label;
+        const v = document.createElement('strong');
+        v.className = 'fifa-stat__val';
+        v.textContent = String(val);
+        box.append(l, v);
+        return box;
+      }),
+    );
+
+    const readyBtn = $(`fifa-${side}-ready`);
+    readyBtn.setAttribute('aria-pressed', String(slot.ready));
+    readyBtn.textContent = slot.ready ? 'PRONTO ✓' : 'PRONTO';
+  }
+
+  function updateFifaStatus() {
+    if (fifaState.home.ready && fifaState.away.ready) {
+      const h = window.FifaTeams.getTeamById(fifaState.home.teamId);
+      const a = window.FifaTeams.getTeamById(fifaState.away.teamId);
+      $('fifa-status').textContent = `Confronto confirmado: ${h.name} × ${a.name}! Bom jogo!`;
+    } else {
+      $('fifa-status').textContent =
+        'Use as setas para navegar pelos países e times ou clique em Sortear Casa × Fora.';
+    }
+  }
+
+  function stepFifaControl(side, control, dir) {
+    const slot = fifaState[side];
+    slot.ready = false;
+    if (control === 'country') {
+      const idx = fifaCountries.indexOf(slot.country);
+      const nextIdx = (idx + dir + fifaCountries.length) % fifaCountries.length;
+      slot.country = fifaCountries[nextIdx];
+      const pool = getFifaPool(slot.country);
+      slot.teamId = pool[0].id;
+    } else {
+      const pool = getFifaPool(slot.country);
+      const idx = Math.max(0, pool.findIndex((t) => t.id === slot.teamId));
+      const nextIdx = (idx + dir + pool.length) % pool.length;
+      slot.teamId = pool[nextIdx].id;
+    }
+    renderFifaSide(side);
+    updateFifaStatus();
+  }
+
+  function animateFifaRandom(sides) {
+    const pool = window.FifaDraw.getEligibleTeams(teams, state.enabledIds, state.selectedIds);
+    const source = pool.length >= 2 ? pool : teams;
+    let ticks = 0;
+    const maxTicks = 10;
+    const timer = setInterval(() => {
+      ticks += 1;
+      for (const side of sides) {
+        const pick = source[Math.floor(Math.random() * source.length)];
+        fifaState[side].country = pick.country;
+        fifaState[side].teamId = pick.id;
+        fifaState[side].ready = false;
+        renderFifaSide(side);
+      }
+      if (ticks >= maxTicks) {
+        clearInterval(timer);
+        if (sides.length === 2 && fifaState.home.teamId === fifaState.away.teamId && source.length > 1) {
+          const alt = source.find((t) => t.id !== fifaState.home.teamId);
+          fifaState.away.country = alt.country;
+          fifaState.away.teamId = alt.id;
+          renderFifaSide('away');
+        }
+        updateFifaStatus();
+      }
+    }, 65);
   }
 
   function playTone(frequency, durationMs, gainValue = 0.04) {
@@ -446,6 +589,560 @@
     }
   });
 
+  const TOURNAMENT_STORAGE_KEY = 'fifa-offline:tournament:v1';
+  let tournament = null;
+  try {
+    const rawT = window.localStorage.getItem(TOURNAMENT_STORAGE_KEY);
+    if (rawT) tournament = JSON.parse(rawT);
+  } catch (_e) {
+    tournament = null;
+  }
+
+  function saveTournament() {
+    try {
+      if (tournament) window.localStorage.setItem(TOURNAMENT_STORAGE_KEY, JSON.stringify(tournament));
+      else window.localStorage.removeItem(TOURNAMENT_STORAGE_KEY);
+    } catch (_e) {
+      // ignore storage errors
+    }
+  }
+
+  let draftTimer = null;
+
+  function getTeamOverall(team) {
+    const r = getTeamRatings(team);
+    return (r.atq + r.mei + r.def) / 3;
+  }
+
+  function getTournamentPool() {
+    const cat = $('torneio-categoria').value;
+    const tier = $('torneio-nivel').value;
+    const byCat = teams.filter((t) => t.category === cat);
+
+    if (tier === 'elite') {
+      const sortedBest = [...byCat].sort((a, b) => getTeamOverall(b) - getTeamOverall(a));
+      const topVal = $('torneio-top-qtd').value;
+      if (topVal === 'all') return sortedBest.filter((t) => t.tier === 'elite');
+      return sortedBest.slice(0, Math.min(Number(topVal) || 15, sortedBest.length));
+    }
+
+    return byCat.filter((t) => tier === 'todos' || t.tier === tier);
+  }
+
+  function renderTournamentPlayerInputs() {
+    const count = Number($('torneio-qtd-jogadores').value) || 4;
+    const tier = $('torneio-nivel').value;
+    $('torneio-top-wrap').hidden = tier !== 'elite';
+
+    const container = $('torneio-jogadores-inputs');
+    const existing = [...container.querySelectorAll('input')].map((i) => i.value);
+    const inputs = [];
+    for (let i = 0; i < count; i += 1) {
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value =
+        existing[i] ||
+        (state.players[i] && state.players[i].name) ||
+        `Jogador ${i + 1}`;
+      inp.placeholder = `Jogador ${i + 1}`;
+      inp.setAttribute('aria-label', `Nome do jogador ${i + 1}`);
+      inputs.push(inp);
+    }
+    container.replaceChildren(...inputs);
+    const pool = getTournamentPool();
+    $('torneio-pote-info').textContent = `${pool.length} times selecionados no pote`;
+  }
+
+  function renderTournament() {
+    const hasActive = Boolean(tournament);
+    $('torneio-setup').hidden = hasActive;
+    $('torneio-ban-stage').hidden = true;
+    $('torneio-draft-stage').hidden = true;
+    $('torneio-ativo').hidden = !hasActive;
+    $('torneio-novo-btn').hidden = !hasActive;
+    if (!hasActive) {
+      renderTournamentPlayerInputs();
+      return;
+    }
+
+    const playerMap = new Map(tournament.players.map((p) => [p.id, p]));
+    $('torneio-nome-ativo').textContent = `${tournament.name} • ${
+      tournament.format === 'knockout'
+        ? 'Mata-mata'
+        : tournament.legs === 2
+          ? 'Pontos corridos (Ida e volta)'
+          : 'Pontos corridos (Turno único)'
+    }`;
+
+    const champEl = $('torneio-campeao');
+    if (tournament.format === 'knockout' && tournament.championId) {
+      const p = playerMap.get(tournament.championId);
+      champEl.textContent = `Campeão: ${p ? p.name : ''}`;
+      champEl.hidden = false;
+    } else if (
+      tournament.format === 'round-robin' &&
+      tournament.matches.every((m) => m.status === 'completed')
+    ) {
+      const standings = window.FifaTournament.calculateStandings(tournament);
+      champEl.textContent = `Campeão: ${standings[0]?.name || ''}`;
+      champEl.hidden = false;
+    } else {
+      champEl.hidden = true;
+    }
+
+    if (tournament.format === 'round-robin') {
+      const standings = window.FifaTournament.calculateStandings(tournament);
+      $('torneio-tabela-wrap').hidden = false;
+      $('torneio-tabela-corpo').replaceChildren(
+        ...standings.map((row) => {
+          const tr = document.createElement('tr');
+          const posTd = document.createElement('td');
+          posTd.textContent = String(row.position);
+          tr.append(posTd);
+
+          const playerTd = document.createElement('td');
+          const cell = document.createElement('div');
+          cell.className = 'standings-player-cell';
+          const pObj = playerMap.get(row.playerId);
+          const pTeam = pObj && pObj.teamId ? window.FifaTeams.getTeamById(pObj.teamId) : null;
+          if (pTeam) cell.append(createTeamVisual(pTeam, 'md'));
+          const textWrap = document.createElement('div');
+          const strong = document.createElement('strong');
+          strong.textContent = row.name;
+          const small = document.createElement('small');
+          small.textContent = pTeam ? pTeam.name : 'Time por partida';
+          textWrap.append(strong, small);
+          cell.append(textWrap);
+          playerTd.append(cell);
+          tr.append(playerTd);
+
+          for (const val of [
+            row.played,
+            row.wins,
+            row.draws,
+            row.losses,
+            row.goalsFor,
+            row.goalsAgainst,
+            row.goalDifference,
+            row.points,
+          ]) {
+            const td = document.createElement('td');
+            td.textContent = String(val);
+            tr.append(td);
+          }
+          return tr;
+        }),
+      );
+    } else {
+      $('torneio-tabela-wrap').hidden = true;
+    }
+
+    $('torneio-partidas').replaceChildren(
+      ...tournament.matches.map((m) => {
+        const card = document.createElement('article');
+        card.className = 'match-card';
+        const head = document.createElement('div');
+        head.className = 'match-card__head';
+        const phase = document.createElement('span');
+        phase.textContent = m.phase;
+        const status = document.createElement('span');
+        status.textContent =
+          m.status === 'completed' ? 'Encerrada' : m.status === 'bye' ? 'Avanço automático (Folga)' : 'Pendente';
+        head.append(phase, status);
+
+        const homeP = m.homePlayerId ? playerMap.get(m.homePlayerId) : null;
+        const awayP = m.awayPlayerId ? playerMap.get(m.awayPlayerId) : null;
+        const homeName = homeP ? homeP.name : 'A definir';
+        const awayName = awayP ? awayP.name : 'A definir';
+        const homeTeamId = m.homeTeamId || (homeP && homeP.teamId) || null;
+        const awayTeamId = m.awayTeamId || (awayP && awayP.teamId) || null;
+        const homeTeam = homeTeamId ? window.FifaTeams.getTeamById(homeTeamId) : null;
+        const awayTeam = awayTeamId ? window.FifaTeams.getTeamById(awayTeamId) : null;
+
+        const teamsRow = document.createElement('div');
+        teamsRow.className = 'match-card__teams';
+
+        const homeBox = document.createElement('div');
+        homeBox.className = 'match-side';
+        if (homeTeam) homeBox.append(createTeamVisual(homeTeam, 'md'));
+        const homeInfo = document.createElement('div');
+        const hStrong = document.createElement('strong');
+        hStrong.textContent = homeName;
+        const hSmall = document.createElement('small');
+        hSmall.textContent = homeTeam ? homeTeam.name : 'Time não sorteado';
+        homeInfo.append(hStrong, hSmall);
+        homeBox.append(homeInfo);
+
+        const vs = document.createElement('span');
+        vs.className = 'fifa-center-vs';
+        vs.textContent = '×';
+
+        const awayBox = document.createElement('div');
+        awayBox.className = 'match-side match-side--away';
+        const awayInfo = document.createElement('div');
+        const aStrong = document.createElement('strong');
+        aStrong.textContent = awayName;
+        const aSmall = document.createElement('small');
+        aSmall.textContent = awayTeam ? awayTeam.name : 'Time não sorteado';
+        awayInfo.append(aStrong, aSmall);
+        awayBox.append(awayInfo);
+        if (awayTeam) awayBox.append(createTeamVisual(awayTeam, 'md'));
+
+        teamsRow.append(homeBox, vs, awayBox);
+        card.append(head, teamsRow);
+
+        if (m.status !== 'bye' && m.homePlayerId && m.awayPlayerId) {
+          const actions = document.createElement('div');
+          actions.className = 'match-score-row';
+
+          const drawBtn = document.createElement('button');
+          drawBtn.type = 'button';
+          drawBtn.textContent = 'Sortear novo time';
+          drawBtn.disabled = m.status === 'completed';
+          drawBtn.onclick = () => {
+            const pool = tournament.potTeamIds
+              ? tournament.potTeamIds.map((id) => window.FifaTeams.getTeamById(id)).filter(Boolean)
+              : teams;
+            const source = pool.length >= 2 ? pool : teams;
+            const shuffled = window.FifaDraw.shuffle(source);
+            m.homeTeamId = shuffled[0].id;
+            m.awayTeamId = shuffled[1].id;
+            saveTournament();
+            renderTournament();
+          };
+
+          const hsInput = document.createElement('input');
+          hsInput.type = 'number';
+          hsInput.min = '0';
+          hsInput.value = m.homeScore !== null ? String(m.homeScore) : '';
+          hsInput.placeholder = '0';
+          hsInput.setAttribute('aria-label', `Gols de ${homeName}`);
+
+          const xSpan = document.createElement('span');
+          xSpan.textContent = '×';
+
+          const asInput = document.createElement('input');
+          asInput.type = 'number';
+          asInput.min = '0';
+          asInput.value = m.awayScore !== null ? String(m.awayScore) : '';
+          asInput.placeholder = '0';
+          asInput.setAttribute('aria-label', `Gols de ${awayName}`);
+
+          let penSelect = null;
+          if (tournament.format === 'knockout') {
+            penSelect = document.createElement('select');
+            penSelect.setAttribute('aria-label', 'Vencedor nos pênaltis');
+            penSelect.append(
+              new Option('Pênaltis (se empate)', ''),
+              new Option(`Pênaltis: ${homeName}`, m.homePlayerId),
+              new Option(`Pênaltis: ${awayName}`, m.awayPlayerId),
+            );
+            penSelect.value = m.penaltyWinnerId || '';
+          }
+
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.textContent = 'Salvar placar';
+          saveBtn.onclick = () => {
+            const hs = hsInput.value === '' ? 0 : Number(hsInput.value);
+            const as = asInput.value === '' ? 0 : Number(asInput.value);
+            try {
+              window.FifaTournament.recordMatchScore(tournament, m.id, {
+                homeScore: hs,
+                awayScore: as,
+                penaltyWinnerId: penSelect ? penSelect.value || null : null,
+              });
+              saveTournament();
+              renderTournament();
+            } catch (err) {
+              alert(err.message);
+            }
+          };
+
+          actions.append(drawBtn, hsInput, xSpan, asInput);
+          if (penSelect) actions.append(penSelect);
+          actions.append(saveBtn);
+          card.append(actions);
+        }
+
+        return card;
+      }),
+    );
+  }
+
+  function runVisualTournamentDraft(pendingTournament, potTeams) {
+    $('torneio-setup').hidden = true;
+    $('torneio-ban-stage').hidden = true;
+    $('torneio-ativo').hidden = true;
+    $('torneio-draft-stage').hidden = false;
+    $('draft-revealed-list').replaceChildren();
+
+    const playersList = pendingTournament.players;
+    let pIndex = 0;
+    let cancelled = false;
+
+    const finishDraft = () => {
+      cancelled = true;
+      if (draftTimer) clearTimeout(draftTimer);
+      draftTimer = null;
+      tournament = pendingTournament;
+      saveTournament();
+      renderTournament();
+    };
+
+    $('draft-pular-btn').onclick = finishDraft;
+
+    const revealNext = () => {
+      if (cancelled) return;
+      if (pIndex >= playersList.length) {
+        draftTimer = setTimeout(finishDraft, 850);
+        return;
+      }
+      const player = playersList[pIndex];
+      const finalTeam = window.FifaTeams.getTeamById(player.teamId);
+      const slotCard = $('draft-slot-card');
+      $('draft-jogador-atual').textContent = `Sorteando para ${player.name} (${pIndex + 1}/${playersList.length})`;
+
+      const delays = [45, 50, 55, 65, 80, 100, 130, 175, 230, 310];
+      let step = 0;
+
+      const tick = () => {
+        if (cancelled) return;
+        const isFinal = step >= delays.length;
+        const sample = isFinal ? finalTeam : potTeams[Math.floor(Math.random() * potTeams.length)];
+        slotCard.classList.remove('is-spinning', 'is-revealed');
+        void slotCard.offsetWidth;
+        slotCard.classList.add(isFinal ? 'is-revealed' : 'is-spinning');
+
+        $('draft-slot-crest').replaceChildren(createTeamVisual(sample, 'xl'));
+        $('draft-slot-name').textContent = sample.name;
+        $('draft-slot-meta').textContent = `${CATEGORY_LABELS[sample.category] || sample.category} • ${sample.country}`;
+
+        if (isFinal) {
+          const chip = document.createElement('div');
+          chip.className = 'draft-chip';
+          chip.append(createTeamVisual(finalTeam, 'md'));
+          const lbl = document.createElement('span');
+          lbl.textContent = `${player.name}: ${finalTeam.name}`;
+          chip.append(lbl);
+          $('draft-revealed-list').append(chip);
+          pIndex += 1;
+          draftTimer = setTimeout(revealNext, 700);
+        } else {
+          const wait = delays[step];
+          step += 1;
+          draftTimer = setTimeout(tick, wait);
+        }
+      };
+
+      tick();
+    };
+
+    revealNext();
+  }
+
+  function runBanPhase({ normalizedNames, potTeams, bansPerPlayer, onComplete }) {
+    $('torneio-setup').hidden = true;
+    $('torneio-ban-stage').hidden = false;
+    const bannedIds = new Set();
+    const totalBans = normalizedNames.length * bansPerPlayer;
+    let banIndex = 0;
+
+    const proceed = () => {
+      const remaining = potTeams.filter((t) => !bannedIds.has(t.id));
+      onComplete(remaining);
+    };
+
+    $('ban-pular-btn').onclick = proceed;
+
+    const renderBans = () => {
+      if (banIndex >= totalBans) {
+        proceed();
+        return;
+      }
+      const playerIdx = banIndex % normalizedNames.length;
+      const roundNum = Math.floor(banIndex / normalizedNames.length) + 1;
+      $('ban-jogador-atual').textContent = `Vez de ${normalizedNames[playerIdx]} banir 1 time`;
+      $('ban-progresso').textContent = `Banimento ${banIndex + 1} de ${totalBans} (Rodada ${roundNum}/${bansPerPlayer})`;
+
+      $('ban-grid').replaceChildren(
+        ...potTeams.map((team) => {
+          const isBanned = bannedIds.has(team.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ban-card';
+          btn.dataset.banned = String(isBanned);
+          btn.disabled = isBanned;
+          btn.append(createTeamVisual(team, 'md'));
+          const strong = document.createElement('strong');
+          strong.textContent = team.name;
+          const small = document.createElement('small');
+          small.textContent = team.country;
+          btn.append(strong, small);
+          if (isBanned) {
+            const badge = document.createElement('span');
+            badge.className = 'ban-badge';
+            badge.textContent = 'BANIDO';
+            btn.append(badge);
+          }
+          btn.onclick = () => {
+            bannedIds.add(team.id);
+            banIndex += 1;
+            renderBans();
+          };
+          return btn;
+        }),
+      );
+    };
+
+    renderBans();
+  }
+
+  $('torneio-qtd-jogadores').onchange = renderTournamentPlayerInputs;
+  $('torneio-categoria').onchange = renderTournamentPlayerInputs;
+  $('torneio-nivel').onchange = renderTournamentPlayerInputs;
+  $('torneio-top-qtd').onchange = renderTournamentPlayerInputs;
+
+  function switchMode(mode) {
+    $('modo-fifa-btn').setAttribute('aria-selected', String(mode === 'fifa'));
+    $('modo-grade-btn').setAttribute('aria-selected', String(mode === 'grade'));
+    $('modo-torneio-btn').setAttribute('aria-selected', String(mode === 'torneio'));
+    $('fifa-stage').hidden = mode !== 'fifa';
+    $('config-shell').hidden = mode !== 'grade';
+    $('torneio-shell').hidden = mode !== 'torneio';
+    if (mode === 'fifa') {
+      renderFifaSide('home');
+      renderFifaSide('away');
+    } else if (mode === 'torneio') {
+      renderTournament();
+    }
+  }
+
+  $('modo-fifa-btn').onclick = () => switchMode('fifa');
+  $('modo-grade-btn').onclick = () => switchMode('grade');
+  $('modo-torneio-btn').onclick = () => switchMode('torneio');
+
+  $('torneio-criar-btn').onclick = () => {
+    $('torneio-erro').textContent = '';
+    const rawNames = [...$('torneio-jogadores-inputs').querySelectorAll('input')].map((i) => i.value);
+    let normalizedNames;
+    try {
+      normalizedNames = window.FifaDraw.validatePlayers(rawNames);
+    } catch (_err) {
+      $('torneio-erro').textContent = 'Preencha todos os nomes dos jogadores sem repetições (mínimo 2).';
+      return;
+    }
+
+    const potTeams = getTournamentPool();
+    const bansPerPlayer = Number($('torneio-bans-por-jogador').value) || 0;
+    const minNeeded = normalizedNames.length + normalizedNames.length * bansPerPlayer;
+    if (potTeams.length < minNeeded) {
+      $('torneio-erro').textContent = `O pote atual tem ${potTeams.length} times, mas são necessários pelo menos ${minNeeded} (${normalizedNames.length} jogadores + ${normalizedNames.length * bansPerPlayer} banimentos). Aumente o pote ou reduza os banimentos.`;
+      return;
+    }
+
+    const launchWithPool = (finalPool) => {
+      const drawnForPlayers = window.FifaDraw.shuffle(finalPool);
+      const playersCopy = normalizedNames.map((name, idx) => ({
+        id: `tp-${idx + 1}`,
+        name,
+        teamId: drawnForPlayers[idx].id,
+      }));
+
+      const name = $('torneio-nome').value.trim() || 'Copa Arena Draft';
+      const fmt = $('torneio-formato').value;
+      const pointRules = {
+        win: Number($('torneio-pts-v').value) || 0,
+        draw: Number($('torneio-pts-e').value) || 0,
+        loss: Number($('torneio-pts-d').value) || 0,
+      };
+
+      const created =
+        fmt === 'knockout'
+          ? window.FifaTournament.createKnockout({ players: playersCopy })
+          : window.FifaTournament.createRoundRobin({ players: playersCopy, legs: fmt === 'round-robin-2' ? 2 : 1 });
+
+      const pendingTournament = {
+        ...created,
+        name,
+        players: playersCopy,
+        pointRules,
+        potTeamIds: finalPool.map((t) => t.id),
+      };
+
+      runVisualTournamentDraft(pendingTournament, finalPool);
+    };
+
+    if (bansPerPlayer > 0) {
+      runBanPhase({ normalizedNames, potTeams, bansPerPlayer, onComplete: launchWithPool });
+    } else {
+      launchWithPool(potTeams);
+    }
+  };
+
+  $('torneio-novo-btn').onclick = () => {
+    tournament = null;
+    saveTournament();
+    renderTournament();
+  };
+
+  $('fifa-stage').addEventListener('click', (event) => {
+    const arrow = event.target.closest('.fifa-arrow');
+    if (arrow) {
+      setFifaActiveSide(arrow.dataset.side);
+      stepFifaControl(arrow.dataset.side, arrow.dataset.control, Number(arrow.dataset.dir));
+      return;
+    }
+    const rnd = event.target.closest('.fifa-center-btn');
+    if (rnd && rnd.dataset.side) {
+      setFifaActiveSide(rnd.dataset.side);
+      animateFifaRandom([rnd.dataset.side]);
+      return;
+    }
+    const ready = event.target.closest('.fifa-ready-btn');
+    if (ready) {
+      const side = ready.dataset.side;
+      setFifaActiveSide(side);
+      fifaState[side].ready = !fifaState[side].ready;
+      renderFifaSide(side);
+      updateFifaStatus();
+      return;
+    }
+    const panel = event.target.closest('.fifa-panel');
+    if (panel && panel.dataset.side) {
+      setFifaActiveSide(panel.dataset.side);
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if ($('fifa-stage').hidden || !$('roleta-dialogo').hidden) return;
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      stepFifaControl(fifaState.activeSide, 'team', -1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      stepFifaControl(fifaState.activeSide, 'team', 1);
+    } else if (event.key === 'x' || event.key === 'X') {
+      animateFifaRandom([fifaState.activeSide]);
+    } else if (event.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') {
+      const side = fifaState.activeSide;
+      fifaState[side].ready = !fifaState[side].ready;
+      renderFifaSide(side);
+      updateFifaStatus();
+    }
+  });
+
+  $('fifa-sortear-ambos').onclick = () => animateFifaRandom(['home', 'away']);
+  $('fifa-trocar-lados').onclick = () => {
+    const prevHome = { ...fifaState.home, ready: false };
+    fifaState.home = { ...fifaState.away, ready: false };
+    fifaState.away = prevHome;
+    renderFifaSide('home');
+    renderFifaSide('away');
+    updateFifaStatus();
+  };
+
   $('filtro-categoria').value = state.category;
   $('filtro-busca').value = state.search;
   $('filtro-nivel').value = state.tier;
@@ -455,4 +1152,7 @@
   renderCountries();
   renderTeams();
   renderHistory();
+  renderFifaSide('home');
+  renderFifaSide('away');
+  updateFifaStatus();
 })();

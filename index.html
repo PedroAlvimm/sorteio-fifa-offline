@@ -17,26 +17,152 @@
 
     <header class="site-header">
       <div class="brand" aria-label="Arena Draft">
-        <span class="brand-mark" aria-hidden="true">AD</span>
-        <span>
-          <strong>Arena Draft</strong>
-          <small>Sorteio de futebol</small>
-        </span>
+        <img
+          class="brand-logo"
+          src="assets/logo-arena-draft.jpg"
+          alt="Logo Arena Draft — Sorteio e Torneios"
+        >
+        <div class="brand-text">
+          <h1 id="titulo-principal" class="brand-title">ARENA DRAFT</h1>
+          <small>SORTEIO E TORNEIOS</small>
+        </div>
       </div>
-      <span class="offline-badge"><span aria-hidden="true"></span> 100% offline</span>
+
+      <nav class="mode-switcher" role="tablist" aria-label="Navegação principal">
+        <button
+          id="modo-fifa-btn"
+          class="mode-tab"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="fifa-stage"
+        >
+          Kick-Off
+        </button>
+        <button
+          id="modo-grade-btn"
+          class="mode-tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="config-shell"
+        >
+          Sorteio Rápido
+        </button>
+        <button
+          id="modo-torneio-btn"
+          class="mode-tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="torneio-shell"
+        >
+          Torneios
+        </button>
+      </nav>
+
+      <span class="offline-badge"><span aria-hidden="true"></span> Offline</span>
     </header>
 
     <main id="conteudo">
-      <section class="hero" aria-labelledby="titulo-principal">
-        <p class="eyebrow">Monte o confronto. Gire a sorte.</p>
-        <h1 id="titulo-principal">Cada partida começa com uma nova história.</h1>
-        <p>
-          Escolha os jogadores e controle quais clubes e seleções entram no sorteio.
-          Nenhum dado sai deste dispositivo.
-        </p>
+      <section id="fifa-stage" class="fifa-stage" aria-labelledby="fifa-stage-titulo">
+        <div class="fifa-topbar">
+          <div class="fifa-topbar__left">
+            <span class="fifa-ko-mark" aria-hidden="true">AD</span>
+            <span class="fifa-topbar__title">Arena Draft</span>
+            <span class="fifa-topbar__sep" aria-hidden="true">|</span>
+            <h2 id="fifa-stage-titulo" class="fifa-topbar__sub">Selecionar Times</h2>
+          </div>
+          <div class="fifa-topbar__right">
+            <button id="fifa-sortear-ambos" class="fifa-top-btn fifa-top-btn--gold" type="button">
+              Sortear Casa × Fora
+            </button>
+            <button id="fifa-trocar-lados" class="fifa-top-btn" type="button">Inverter</button>
+          </div>
+        </div>
+
+        <div class="fifa-arena">
+          <span class="fifa-edge-label fifa-edge-label--left" aria-hidden="true">CASA</span>
+
+          <div class="fifa-column" data-side="home">
+            <div class="fifa-league-box">
+              <button class="fifa-arrow" data-side="home" data-control="country" data-dir="-1" type="button" aria-label="País anterior (Casa)">&#9664;</button>
+              <span id="fifa-home-country" class="fifa-selector-value">Brasil</span>
+              <button class="fifa-arrow" data-side="home" data-control="country" data-dir="1" type="button" aria-label="Próximo país (Casa)">&#9654;</button>
+            </div>
+
+            <article id="fifa-panel-home" class="fifa-panel" data-side="home" data-active="false" data-ready="false">
+              <div class="fifa-panel__top">
+                <span id="fifa-home-player" class="fifa-player-tag">Jogador 1</span>
+                <h3 id="fifa-home-name" class="fifa-team-name">Santos</h3>
+              </div>
+
+              <div class="fifa-team-showcase">
+                <button class="fifa-arrow fifa-arrow--lg" data-side="home" data-control="team" data-dir="-1" type="button" aria-label="Time anterior (Casa)">&#9664;</button>
+                <div id="fifa-home-crest" class="fifa-crest-slot"></div>
+                <button class="fifa-arrow fifa-arrow--lg" data-side="home" data-control="team" data-dir="1" type="button" aria-label="Próximo time (Casa)">&#9654;</button>
+              </div>
+
+              <div id="fifa-home-stars" class="fifa-stars" aria-label="Classificação por estrelas"></div>
+              <div id="fifa-home-stats" class="fifa-stats" aria-label="Atributos do time da casa"></div>
+            </article>
+
+            <button id="fifa-home-ready" class="fifa-ready-box fifa-ready-btn" data-side="home" type="button" aria-pressed="false">
+              PRONTO
+            </button>
+          </div>
+
+          <div class="fifa-center-col">
+            <button class="fifa-center-btn" data-side="home" type="button" id="fifa-home-random-btn">Aleatório Casa</button>
+            <span class="fifa-center-vs" aria-hidden="true">VS</span>
+            <button class="fifa-center-btn" data-side="away" type="button" id="fifa-away-random-btn">Aleatório Fora</button>
+            <p id="fifa-status" class="fifa-status" aria-live="polite">
+              Clique em um lado e use ◀ ▶ para escolher
+            </p>
+          </div>
+
+          <div class="fifa-column" data-side="away">
+            <div class="fifa-league-box">
+              <button class="fifa-arrow" data-side="away" data-control="country" data-dir="-1" type="button" aria-label="País anterior (Fora)">&#9664;</button>
+              <span id="fifa-away-country" class="fifa-selector-value">Brasil</span>
+              <button class="fifa-arrow" data-side="away" data-control="country" data-dir="1" type="button" aria-label="Próximo país (Fora)">&#9654;</button>
+            </div>
+
+            <article id="fifa-panel-away" class="fifa-panel" data-side="away" data-active="true" data-ready="false">
+              <div class="fifa-panel__top">
+                <span id="fifa-away-player" class="fifa-player-tag">Jogador 2</span>
+                <h3 id="fifa-away-name" class="fifa-team-name">Palmeiras</h3>
+              </div>
+
+              <div class="fifa-team-showcase">
+                <button class="fifa-arrow fifa-arrow--lg" data-side="away" data-control="team" data-dir="-1" type="button" aria-label="Time anterior (Fora)">&#9664;</button>
+                <div id="fifa-away-crest" class="fifa-crest-slot"></div>
+                <button class="fifa-arrow fifa-arrow--lg" data-side="away" data-control="team" data-dir="1" type="button" aria-label="Próximo time (Fora)">&#9654;</button>
+              </div>
+
+              <div id="fifa-away-stars" class="fifa-stars" aria-label="Classificação por estrelas"></div>
+              <div id="fifa-away-stats" class="fifa-stats" aria-label="Atributos do time visitante"></div>
+            </article>
+
+            <button id="fifa-away-ready" class="fifa-ready-box fifa-ready-btn" data-side="away" type="button" aria-pressed="false">
+              PRONTO
+            </button>
+          </div>
+
+          <span class="fifa-edge-label fifa-edge-label--right" aria-hidden="true">FORA</span>
+        </div>
+
+        <div class="fifa-bottombar" aria-label="Atalhos rápidos">
+          <div class="fifa-hints">
+            <span class="fifa-hint"><kbd>Enter</kbd> Pronto</span>
+            <span class="fifa-hint"><kbd>←</kbd><kbd>→</kbd> Trocar time</span>
+            <span class="fifa-hint"><kbd>X</kbd> Aleatório</span>
+          </div>
+          <span id="fifa-active-indicator" class="fifa-hint-right">Painel ativo: FORA</span>
+        </div>
       </section>
 
-      <section class="config-shell" aria-labelledby="inicio-titulo">
+      <section id="config-shell" class="config-shell" aria-labelledby="inicio-titulo" hidden>
         <div class="config-heading"><p class="section-kicker">Sorteio rápido</p><h2 id="inicio-titulo">Prepare sua arena</h2></div>
         <section class="config-card" aria-labelledby="jogadores-titulo">
           <div class="section-row"><h3 id="jogadores-titulo">Jogadores</h3><button id="adicionar-jogador" type="button">Adicionar jogador</button></div>
@@ -64,6 +190,168 @@
           <p id="mensagem-validacao" class="validation" aria-live="assertive"></p>
           <button id="iniciar-sorteio" class="primary-action" type="button">Iniciar sorteio</button>
         </section>
+      </section>
+
+      <section id="torneio-shell" class="tournament-shell" aria-labelledby="torneio-titulo" hidden>
+        <div class="section-row">
+          <div>
+            <p class="section-kicker">Campeonatos &amp; Draft FIFA</p>
+            <h2 id="torneio-titulo">Configurar Torneio</h2>
+          </div>
+          <button id="torneio-novo-btn" type="button" hidden>Novo campeonato</button>
+        </div>
+
+        <div id="torneio-setup" class="tournament-setup">
+          <div class="tournament-card">
+            <h3 class="tournament-card__title">Regras do Campeonato</h3>
+            <div class="setup-grid">
+              <label>
+                Nome do campeonato
+                <input id="torneio-nome" type="text" value="Copa Arena Draft" placeholder="Ex.: Copa da Galera">
+              </label>
+              <label>
+                Quantas pessoas vão jogar?
+                <select id="torneio-qtd-jogadores">
+                  <option value="2">2 jogadores</option>
+                  <option value="3">3 jogadores</option>
+                  <option value="4" selected>4 jogadores</option>
+                  <option value="5">5 jogadores</option>
+                  <option value="6">6 jogadores</option>
+                  <option value="8">8 jogadores</option>
+                  <option value="10">10 jogadores</option>
+                  <option value="12">12 jogadores</option>
+                  <option value="16">16 jogadores</option>
+                </select>
+              </label>
+              <label>
+                Tipo do jogo
+                <select id="torneio-formato">
+                  <option value="round-robin-1">Pontos corridos (Turno único)</option>
+                  <option value="round-robin-2">Pontos corridos (Ida e volta)</option>
+                  <option value="knockout">Mata-mata (Eliminação direta)</option>
+                </select>
+              </label>
+              <label>
+                Pontos (Vitória / Empate / Derrota)
+                <div class="points-row">
+                  <input id="torneio-pts-v" type="number" value="3" aria-label="Pontos por vitória">
+                  <input id="torneio-pts-e" type="number" value="1" aria-label="Pontos por empate">
+                  <input id="torneio-pts-d" type="number" value="0" aria-label="Pontos por derrota">
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="tournament-card">
+            <h3 class="tournament-card__title">Seleção do Pote &amp; Banimentos</h3>
+            <div class="setup-grid">
+              <label>
+                Categoria
+                <select id="torneio-categoria">
+                  <option value="clube" selected>Clubes</option>
+                  <option value="selecao">Seleções</option>
+                </select>
+              </label>
+              <label>
+                Nível dos times
+                <select id="torneio-nivel">
+                  <option value="elite">Nível Alto (Melhores times)</option>
+                  <option value="competitivo">Intermediários</option>
+                  <option value="desafio">Desafio</option>
+                  <option value="todos">Todos os níveis</option>
+                </select>
+              </label>
+              <label id="torneio-top-wrap">
+                Quantos melhores times pegar?
+                <select id="torneio-top-qtd">
+                  <option value="10">Top 10 melhores</option>
+                  <option value="15" selected>Top 15 melhores</option>
+                  <option value="20">Top 20 melhores</option>
+                  <option value="all">Todos do nível</option>
+                </select>
+              </label>
+              <label>
+                Banimentos por jogador
+                <select id="torneio-bans-por-jogador">
+                  <option value="0" selected>Sem banimentos</option>
+                  <option value="1">1 banimento por jogador</option>
+                  <option value="2">2 banimentos por jogador</option>
+                  <option value="3">3 banimentos por jogador</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="tournament-card">
+            <div class="section-row">
+              <h3 class="tournament-card__title">Nomes dos jogadores</h3>
+              <span id="torneio-pote-info" class="status-text"></span>
+            </div>
+            <div id="torneio-jogadores-inputs" class="tournament-players-grid"></div>
+          </div>
+
+          <p id="torneio-erro" class="validation" aria-live="assertive"></p>
+          <button id="torneio-criar-btn" class="primary-action" type="button">
+            Avançar para Sorteio &amp; Iniciar Torneio
+          </button>
+        </div>
+
+        <div id="torneio-ban-stage" class="ban-stage" hidden>
+          <div class="ban-stage__head">
+            <div>
+              <p class="section-kicker">Fase de Banimento</p>
+              <h3 id="ban-jogador-atual" class="draft-player-title">Vez de banir…</h3>
+              <p id="ban-progresso" class="status-text"></p>
+            </div>
+            <button id="ban-pular-btn" type="button">Pular banimentos</button>
+          </div>
+          <div id="ban-grid" class="ban-grid"></div>
+        </div>
+
+        <div id="torneio-draft-stage" class="draft-stage" hidden aria-live="polite">
+          <p class="section-kicker">Sorteio Dinâmico em Andamento</p>
+          <h3 id="draft-jogador-atual" class="draft-player-title">Sorteando…</h3>
+          <div id="draft-slot-card" class="draft-slot-card">
+            <div id="draft-slot-crest" class="fifa-crest-slot"></div>
+            <strong id="draft-slot-name" class="draft-team-name">—</strong>
+            <small id="draft-slot-meta" class="draft-team-meta"></small>
+          </div>
+          <div id="draft-revealed-list" class="draft-revealed-list"></div>
+          <button id="draft-pular-btn" class="wheel-skip" type="button">Pular animação e ver tabela</button>
+        </div>
+
+        <div id="torneio-ativo" class="tournament-active" hidden>
+          <div class="tournament-banner">
+            <h3 id="torneio-nome-ativo"></h3>
+            <p id="torneio-campeao" class="tournament-champion" hidden></p>
+          </div>
+
+          <div id="torneio-tabela-wrap" class="tournament-table-wrap" hidden>
+            <h3>Classificação</h3>
+            <table class="standings-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Jogador / Time</th>
+                  <th>J</th>
+                  <th>V</th>
+                  <th>E</th>
+                  <th>D</th>
+                  <th>GP</th>
+                  <th>GC</th>
+                  <th>SG</th>
+                  <th>PTS</th>
+                </tr>
+              </thead>
+              <tbody id="torneio-tabela-corpo"></tbody>
+            </table>
+          </div>
+
+          <div class="tournament-matches-wrap">
+            <h3>Partidas</h3>
+            <div id="torneio-partidas" class="tournament-matches"></div>
+          </div>
+        </div>
       </section>
 
       <section
@@ -166,6 +454,7 @@
     <script src="js/draw-engine.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/wheel.js"></script>
+    <script src="js/tournament-engine.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>
