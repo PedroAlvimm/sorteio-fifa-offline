@@ -1024,8 +1024,6 @@
     if (pageId === 'kickoff') {
       renderFifaSide('home');
       renderFifaSide('away');
-    } else if (pageId === 'campeonatos') {
-      renderTournament();
     } else if (pageId === 'historico') {
       renderHistory();
     }
@@ -1183,6 +1181,7 @@
   renderPlayers();
   renderCountries();
   renderTeams();
+  renderTournament();
   renderHistory();
   renderFifaSide('home');
   renderFifaSide('away');

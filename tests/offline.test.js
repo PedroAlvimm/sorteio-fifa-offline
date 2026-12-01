@@ -61,3 +61,12 @@ test('home portal is the only initial page and every navigation target resolves'
   assert.equal((html.match(/class=["']home-mode-card["']/g) || []).length, 4);
   assert.doesNotMatch(html, /class=["'][^"']*offline-badge/i);
 });
+
+test('page navigation does not rebuild an in-progress tournament substage', () => {
+  const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
+  const renderPage = app.match(/function renderPage\(pageId\) \{([\s\S]*?)\n  \}\n\n  navigation\.subscribe/);
+
+  assert.ok(renderPage, 'renderPage deve existir e assinar o controlador de navegação');
+  assert.doesNotMatch(renderPage[1], /renderTournament\(\)/);
+  assert.match(app, /renderTeams\(\);\s+renderTournament\(\);/);
+});
