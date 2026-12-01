@@ -233,9 +233,15 @@
                   <option value="4" selected>4 jogadores</option>
                   <option value="5">5 jogadores</option>
                   <option value="6">6 jogadores</option>
+                  <option value="7">7 jogadores</option>
                   <option value="8">8 jogadores</option>
+                  <option value="9">9 jogadores</option>
                   <option value="10">10 jogadores</option>
+                  <option value="11">11 jogadores</option>
                   <option value="12">12 jogadores</option>
+                  <option value="13">13 jogadores</option>
+                  <option value="14">14 jogadores</option>
+                  <option value="15">15 jogadores</option>
                   <option value="16">16 jogadores</option>
                 </select>
               </label>
@@ -250,13 +256,17 @@
                   <option value="king-of-hill">Rei da Mesa</option>
                 </select>
               </label>
-              <label>
+              <label id="torneio-pontos-wrap">
                 Pontos (Vitória / Empate / Derrota)
                 <div class="points-row">
                   <input id="torneio-pts-v" type="number" value="3" aria-label="Pontos por vitória">
                   <input id="torneio-pts-e" type="number" value="1" aria-label="Pontos por empate">
                   <input id="torneio-pts-d" type="number" value="0" aria-label="Pontos por derrota">
                 </div>
+              </label>
+              <label id="torneio-meta-wrap" hidden>
+                Meta de vitórias
+                <select id="torneio-meta-vitorias"><option value="2">2 vitórias</option><option value="3" selected>3 vitórias</option><option value="4">4 vitórias</option><option value="5">5 vitórias</option></select>
               </label>
             </div>
           </div>
@@ -365,6 +375,10 @@
               <tbody id="torneio-tabela-corpo"></tbody>
             </table>
           </div>
+
+          <div id="torneio-grupos" class="tournament-format-panel" hidden></div>
+          <div id="torneio-serie" class="tournament-format-panel" hidden></div>
+          <div id="torneio-rei" class="tournament-format-panel" hidden></div>
 
           <div class="tournament-matches-wrap">
             <h3>Partidas</h3>

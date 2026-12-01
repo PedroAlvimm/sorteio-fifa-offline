@@ -4,6 +4,7 @@
   if (root) root.FifaStorage = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function createStorageApi() {
   const STORAGE_KEY = 'fifa-offline:v1';
+  const TOURNAMENT_STORAGE_KEY = 'fifa-offline:tournament:v1';
   const VERSION = 1;
 
   function clone(value) {
@@ -119,14 +120,43 @@
     };
   }
 
+  function loadTournament(storage) {
+    try {
+      const raw = storage.getItem(TOURNAMENT_STORAGE_KEY);
+      if (!raw) return { ok: true, tournament: null, warning: null };
+      try {
+        const tournament = JSON.parse(raw);
+        if (!tournament || typeof tournament !== 'object' || typeof tournament.format !== 'string') throw new Error('invalid');
+        return { ok: true, tournament: clone(tournament), warning: null };
+      } catch (_error) {
+        return { ok: false, tournament: null, warning: 'TOURNAMENT_INVALID' };
+      }
+    } catch (_error) {
+      return { ok: false, tournament: null, warning: 'STORAGE_UNAVAILABLE' };
+    }
+  }
+
+  function saveTournament(storage, tournament) {
+    try {
+      if (tournament) storage.setItem(TOURNAMENT_STORAGE_KEY, JSON.stringify(clone(tournament)));
+      else if (typeof storage.removeItem === 'function') storage.removeItem(TOURNAMENT_STORAGE_KEY);
+      else storage.setItem(TOURNAMENT_STORAGE_KEY, '');
+      return { ok: true, tournament: tournament ? clone(tournament) : null, warning: null };
+    } catch (_error) {
+      return { ok: false, tournament: tournament ? clone(tournament) : null, warning: 'STORAGE_UNAVAILABLE' };
+    }
+  }
+
   return Object.freeze({
     STORAGE_KEY,
+    TOURNAMENT_STORAGE_KEY,
     createDefaultState,
     sanitizeState,
     loadState,
     saveState,
     resetTeamState,
     appendQuickDrawHistory,
+    loadTournament,
+    saveTournament,
   });
 });
-

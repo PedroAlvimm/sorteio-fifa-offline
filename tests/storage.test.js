@@ -9,6 +9,9 @@ const {
   saveState,
   resetTeamState,
   appendQuickDrawHistory,
+  TOURNAMENT_STORAGE_KEY,
+  loadTournament,
+  saveTournament,
 } = require('../js/storage.js');
 
 const TEAM_IDS = ['a', 'b', 'c'];
@@ -124,3 +127,23 @@ test('appendQuickDrawHistory keeps the 50 newest immutable entries', () => {
   assert.equal(state.quickDrawHistory[49].id, 'draw-54');
 });
 
+test('new partial tournament formats round-trip without rebuilding their progression', () => {
+  const fixtures = [
+    { format: 'group-knockout', stage: 'groups', groups: [{ id: 'A', playerIds: ['p1', 'p2'] }], matches: [{ id: 'g-A-1', status: 'completed' }], knockout: null },
+    { format: 'best-of-three', seriesWins: { p1: 1, p2: 0 }, matches: [{ id: 'bo3-1', status: 'completed' }, { id: 'bo3-2', status: 'pending' }] },
+    { format: 'king-of-hill', currentKingId: 'p2', queue: ['p3', 'p1'], wins: { p1: 0, p2: 1, p3: 0 }, matches: [{ id: 'koh-1', status: 'completed' }, { id: 'koh-2', status: 'pending' }] },
+  ];
+  for (const fixture of fixtures) {
+    const storage = memoryStorage();
+    assert.equal(saveTournament(storage, fixture).ok, true);
+    assert.deepEqual(loadTournament(storage).tournament, fixture);
+    assert.notEqual(loadTournament(storage).tournament, fixture);
+  }
+});
+
+test('tournament persistence tolerates invalid data and clearing', () => {
+  const storage = memoryStorage({ [TOURNAMENT_STORAGE_KEY]: '{invalid' });
+  assert.deepEqual(loadTournament(storage), { ok: false, tournament: null, warning: 'TOURNAMENT_INVALID' });
+  assert.equal(saveTournament(storage, null).ok, true);
+  assert.equal(loadTournament(storage).tournament, null);
+});

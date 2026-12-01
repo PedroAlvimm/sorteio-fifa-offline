@@ -196,6 +196,12 @@ footer {
 .tournament-active-choice[hidden] { display: none; }
 .tournament-active-choice p { margin: .25rem 0 0; color: var(--muted); }
 .tournament-active-choice > div:last-child { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tournament-format-panel { margin: 1rem 0; padding: 1rem; color: var(--text); background: rgb(255 255 255 / 5%); border-left: .25rem solid var(--accent); }
+.tournament-format-panel[hidden] { display: none; }
+.group-table-card { display: inline-block; min-width: min(100%, 15rem); margin: .4rem; padding: .85rem; vertical-align: top; background: rgb(0 0 0 / 28%); border: 1px solid rgb(255 255 255 / 10%); }
+.group-table-card h4 { margin: 0 0 .6rem; color: var(--accent); text-transform: uppercase; }
+.group-table-card ol { margin: 0; padding-left: 1.4rem; }
+.match-lock-note { flex-basis: 100%; color: var(--muted); }
 
 .tournament-shell[hidden], .tournament-active[hidden], .tournament-table-wrap[hidden], .tournament-champion[hidden], .draft-stage[hidden], .ban-stage[hidden], #torneio-top-wrap[hidden] { display: none; }
 .tournament-shell { padding: clamp(1.25rem, 3vw, 2rem); background: linear-gradient(180deg, rgb(14 14 16 / 95%), rgb(8 8 10 / 98%)); border: 1px solid rgb(229 184 75 / 26%); border-radius: 0.45rem; box-shadow: var(--shadow); }

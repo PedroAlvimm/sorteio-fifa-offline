@@ -595,22 +595,10 @@
     }
   });
 
-  const TOURNAMENT_STORAGE_KEY = 'fifa-offline:tournament:v1';
-  let tournament = null;
-  try {
-    const rawT = window.localStorage.getItem(TOURNAMENT_STORAGE_KEY);
-    if (rawT) tournament = JSON.parse(rawT);
-  } catch (_e) {
-    tournament = null;
-  }
+  let tournament = window.FifaStorage.loadTournament(window.localStorage).tournament;
 
   function saveTournament() {
-    try {
-      if (tournament) window.localStorage.setItem(TOURNAMENT_STORAGE_KEY, JSON.stringify(tournament));
-      else window.localStorage.removeItem(TOURNAMENT_STORAGE_KEY);
-    } catch (_e) {
-      // ignore storage errors
-    }
+    window.FifaStorage.saveTournament(window.localStorage, tournament);
   }
 
   let draftTimer = null;
@@ -659,6 +647,55 @@
     $('torneio-pote-info').textContent = `${pool.length} times selecionados no pote`;
   }
 
+  function renderTournamentSetup(format) {
+    const quantity = $('torneio-qtd-jogadores');
+    quantity.disabled = format === 'best-of-three';
+    if (format === 'best-of-three') quantity.value = '2';
+    if (format === 'king-of-hill' && Number(quantity.value) < 3) quantity.value = '3';
+    if (format === 'group-knockout' && ![4, 8, 12, 16].includes(Number(quantity.value))) quantity.value = '4';
+    $('torneio-pontos-wrap').hidden = !['round-robin-1', 'round-robin-2', 'group-knockout'].includes(format);
+    $('torneio-meta-wrap').hidden = format !== 'king-of-hill';
+    renderTournamentPlayerInputs();
+  }
+
+  function renderGroupKnockout(tournament) {
+    const panel = $('torneio-grupos');
+    panel.hidden = false;
+    panel.replaceChildren(...tournament.groups.map((group) => {
+      const section = document.createElement('section');
+      section.className = 'group-table-card';
+      const title = document.createElement('h4');
+      title.textContent = `Grupo ${group.id}`;
+      const table = document.createElement('ol');
+      const standings = window.FifaTournament.calculateGroupStandings(tournament, group.id);
+      table.replaceChildren(...standings.map((row) => {
+        const item = document.createElement('li');
+        item.textContent = `${row.position}. ${row.name} — ${row.points} pts`;
+        return item;
+      }));
+      section.append(title, table);
+      return section;
+    }));
+  }
+
+  function renderBestOfThree(tournament) {
+    const panel = $('torneio-serie');
+    panel.hidden = false;
+    const names = new Map(tournament.players.map((player) => [player.id, player.name]));
+    panel.textContent = tournament.players
+      .map((player) => `${player.name}: ${tournament.seriesWins[player.id] || 0} vitória(s)`)
+      .join(' · ');
+    if (tournament.championId) panel.textContent += ` · Série vencida por ${names.get(tournament.championId)}`;
+  }
+
+  function renderKingOfHill(tournament) {
+    const panel = $('torneio-rei');
+    panel.hidden = false;
+    const names = new Map(tournament.players.map((player) => [player.id, player.name]));
+    const queue = tournament.queue.map((id) => names.get(id)).join(' → ');
+    panel.textContent = `Rei atual: ${names.get(tournament.currentKingId)} · Meta: ${tournament.targetWins} · Fila: ${queue || 'encerrada'}`;
+  }
+
   function renderTournament() {
     const hasActive = Boolean(tournament);
     $('torneio-setup').hidden = hasActive;
@@ -672,16 +709,16 @@
     }
 
     const playerMap = new Map(tournament.players.map((p) => [p.id, p]));
-    $('torneio-nome-ativo').textContent = `${tournament.name} • ${
-      tournament.format === 'knockout'
-        ? 'Mata-mata'
-        : tournament.legs === 2
-          ? 'Pontos corridos (Ida e volta)'
-          : 'Pontos corridos (Turno único)'
-    }`;
+    const formatLabels = {
+      knockout: 'Mata-mata',
+      'group-knockout': 'Grupos + Mata-mata',
+      'best-of-three': 'Melhor de 3',
+      'king-of-hill': 'Rei da Mesa',
+    };
+    $('torneio-nome-ativo').textContent = `${tournament.name} • ${formatLabels[tournament.format] || (tournament.legs === 2 ? 'Pontos corridos (Ida e volta)' : 'Pontos corridos (Turno único)')}`;
 
     const champEl = $('torneio-campeao');
-    if (tournament.format === 'knockout' && tournament.championId) {
+    if (tournament.championId) {
       const p = playerMap.get(tournament.championId);
       champEl.textContent = `Campeão: ${p ? p.name : ''}`;
       champEl.hidden = false;
@@ -695,6 +732,13 @@
     } else {
       champEl.hidden = true;
     }
+
+    $('torneio-grupos').hidden = true;
+    $('torneio-serie').hidden = true;
+    $('torneio-rei').hidden = true;
+    if (tournament.format === 'group-knockout') renderGroupKnockout(tournament);
+    else if (tournament.format === 'best-of-three') renderBestOfThree(tournament);
+    else if (tournament.format === 'king-of-hill') renderKingOfHill(tournament);
 
     if (tournament.format === 'round-robin') {
       const standings = window.FifaTournament.calculateStandings(tournament);
@@ -743,8 +787,11 @@
       $('torneio-tabela-wrap').hidden = true;
     }
 
+    const displayMatches = tournament.format === 'group-knockout' && tournament.knockout
+      ? [...tournament.matches, ...tournament.knockout.matches]
+      : tournament.matches;
     $('torneio-partidas').replaceChildren(
-      ...tournament.matches.map((m) => {
+      ...displayMatches.map((m) => {
         const card = document.createElement('article');
         card.className = 'match-card';
         const head = document.createElement('div');
@@ -835,7 +882,8 @@
           asInput.setAttribute('aria-label', `Gols de ${awayName}`);
 
           let penSelect = null;
-          if (tournament.format === 'knockout') {
+          const decisiveMatch = tournament.format === 'knockout' || tournament.format === 'best-of-three' || tournament.format === 'king-of-hill' || (tournament.format === 'group-knockout' && m.id.startsWith('ko-'));
+          if (decisiveMatch) {
             penSelect = document.createElement('select');
             penSelect.setAttribute('aria-label', 'Vencedor nos pênaltis');
             penSelect.append(
@@ -849,6 +897,12 @@
           const saveBtn = document.createElement('button');
           saveBtn.type = 'button';
           saveBtn.textContent = 'Salvar placar';
+          const editable = window.FifaTournament.canEditMatch(tournament, m.id);
+          hsInput.disabled = !editable;
+          asInput.disabled = !editable;
+          drawBtn.disabled = drawBtn.disabled || !editable;
+          if (penSelect) penSelect.disabled = !editable;
+          saveBtn.disabled = !editable;
           saveBtn.onclick = () => {
             const hs = hsInput.value === '' ? 0 : Number(hsInput.value);
             const as = asInput.value === '' ? 0 : Number(asInput.value);
@@ -868,6 +922,12 @@
           actions.append(drawBtn, hsInput, xSpan, asInput);
           if (penSelect) actions.append(penSelect);
           actions.append(saveBtn);
+          if (!editable) {
+            const locked = document.createElement('small');
+            locked.className = 'match-lock-note';
+            locked.textContent = 'Resultado bloqueado porque uma partida posterior já foi concluída.';
+            actions.append(locked);
+          }
           card.append(actions);
         }
 
@@ -1005,6 +1065,7 @@
   }
 
   $('torneio-qtd-jogadores').onchange = renderTournamentPlayerInputs;
+  $('torneio-formato').onchange = () => renderTournamentSetup($('torneio-formato').value);
   $('torneio-categoria').onchange = renderTournamentPlayerInputs;
   $('torneio-nivel').onchange = renderTournamentPlayerInputs;
   $('torneio-top-qtd').onchange = renderTournamentPlayerInputs;
@@ -1054,7 +1115,7 @@
     });
     if (decision.action === 'apply-preset') {
       $('torneio-formato').value = decision.preset;
-      renderTournamentPlayerInputs();
+      renderTournamentSetup(decision.preset);
     } else if (decision.action === 'resume-active') {
       pendingTournamentPreset.set(mode.preset);
       $('torneio-active-choice').hidden = false;
@@ -1094,6 +1155,7 @@
     saveTournament();
     $('torneio-active-choice').hidden = true;
     $('torneio-formato').value = preset;
+    renderTournamentSetup(preset);
     renderTournament();
   };
   renderHomeMode(modeHub.current());
@@ -1150,6 +1212,20 @@
       return;
     }
 
+    const requestedFormat = $('torneio-formato').value;
+    if (requestedFormat === 'best-of-three' && normalizedNames.length !== 2) {
+      $('torneio-erro').textContent = 'Melhor de 3 exige exatamente 2 jogadores.';
+      return;
+    }
+    if (requestedFormat === 'group-knockout' && ![4, 8, 12, 16].includes(normalizedNames.length)) {
+      $('torneio-erro').textContent = 'Grupos + Mata-mata aceita 4, 8, 12 ou 16 jogadores.';
+      return;
+    }
+    if (requestedFormat === 'king-of-hill' && (normalizedNames.length < 3 || normalizedNames.length > 16)) {
+      $('torneio-erro').textContent = 'Rei da Mesa exige de 3 a 16 jogadores.';
+      return;
+    }
+
     const potTeams = getTournamentPool();
     const bansPerPlayer = Number($('torneio-bans-por-jogador').value) || 0;
     const minNeeded = normalizedNames.length + normalizedNames.length * bansPerPlayer;
@@ -1174,10 +1250,12 @@
         loss: Number($('torneio-pts-d').value) || 0,
       };
 
-      const created =
-        fmt === 'knockout'
-          ? window.FifaTournament.createKnockout({ players: playersCopy })
-          : window.FifaTournament.createRoundRobin({ players: playersCopy, legs: fmt === 'round-robin-2' ? 2 : 1 });
+      let created;
+      if (fmt === 'knockout') created = window.FifaTournament.createKnockout({ players: playersCopy });
+      else if (fmt === 'group-knockout') created = window.FifaTournament.createGroupKnockout({ players: playersCopy, pointRules });
+      else if (fmt === 'best-of-three') created = window.FifaTournament.createBestOfThree({ players: playersCopy });
+      else if (fmt === 'king-of-hill') created = window.FifaTournament.createKingOfHill({ players: playersCopy, targetWins: Number($('torneio-meta-vitorias').value) });
+      else created = window.FifaTournament.createRoundRobin({ players: playersCopy, legs: fmt === 'round-robin-2' ? 2 : 1 });
 
       const pendingTournament = {
         ...created,

@@ -92,3 +92,20 @@ test('mobile header wraps instead of creating a second horizontal scroller', () 
   assert.match(mobile, /\.mode-switcher\s*\{[^}]*flex-wrap:\s*wrap/i);
   assert.match(mobile, /\.mode-switcher\s*\{[^}]*overflow-x:\s*visible/i);
 });
+
+test('tournament setup and presentation expose every new mode region', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
+  for (const format of ['group-knockout', 'best-of-three', 'king-of-hill']) {
+    assert.match(html, new RegExp(`<option value=["']${format}["']`, 'i'));
+    assert.match(app, new RegExp(`create${format === 'group-knockout' ? 'GroupKnockout' : format === 'best-of-three' ? 'BestOfThree' : 'KingOfHill'}\\(`));
+  }
+  for (const id of ['torneio-pontos-wrap', 'torneio-meta-wrap', 'torneio-meta-vitorias', 'torneio-grupos', 'torneio-serie', 'torneio-rei']) {
+    assert.match(html, new RegExp(`id=["']${id}["']`, 'i'));
+  }
+  assert.match(app, /canEditMatch\(/);
+  assert.match(app, /function renderTournamentSetup\(format\)/);
+  assert.match(app, /function renderGroupKnockout\(tournament\)/);
+  assert.match(app, /function renderBestOfThree\(tournament\)/);
+  assert.match(app, /function renderKingOfHill\(tournament\)/);
+});
