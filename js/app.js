@@ -1003,24 +1003,50 @@
   $('torneio-nivel').onchange = renderTournamentPlayerInputs;
   $('torneio-top-qtd').onchange = renderTournamentPlayerInputs;
 
-  function switchMode(mode) {
-    $('modo-fifa-btn').setAttribute('aria-selected', String(mode === 'fifa'));
-    $('modo-grade-btn').setAttribute('aria-selected', String(mode === 'grade'));
-    $('modo-torneio-btn').setAttribute('aria-selected', String(mode === 'torneio'));
-    $('fifa-stage').hidden = mode !== 'fifa';
-    $('config-shell').hidden = mode !== 'grade';
-    $('torneio-shell').hidden = mode !== 'torneio';
-    if (mode === 'fifa') {
+  const pageIds = ['inicio', 'kickoff', 'sorteio', 'campeonatos', 'historico'];
+  const navigation = window.ArenaNavigation.createNavigation({ pageIds, initialPage: 'inicio' });
+  let focusPageAfterNavigation = false;
+
+  function renderPage(pageId) {
+    document.querySelectorAll('[data-app-page]').forEach((page) => {
+      page.hidden = page.dataset.appPage !== pageId;
+    });
+    document.querySelectorAll('.site-header [data-page-target]').forEach((control) => {
+      if (control.dataset.pageTarget === pageId) control.setAttribute('aria-current', 'page');
+      else control.removeAttribute('aria-current');
+    });
+    if (pageId === 'kickoff') {
       renderFifaSide('home');
       renderFifaSide('away');
-    } else if (mode === 'torneio') {
+    } else if (pageId === 'campeonatos') {
       renderTournament();
+    } else if (pageId === 'historico') {
+      renderHistory();
+    }
+    if (focusPageAfterNavigation) {
+      const page = document.querySelector(`[data-app-page="${pageId}"]`);
+      const headingId = page?.getAttribute('aria-labelledby');
+      const heading = headingId ? document.getElementById(headingId) : null;
+      if (heading) {
+        heading.setAttribute('tabindex', '-1');
+        heading.focus();
+      }
+      focusPageAfterNavigation = false;
     }
   }
 
-  $('modo-fifa-btn').onclick = () => switchMode('fifa');
-  $('modo-grade-btn').onclick = () => switchMode('grade');
-  $('modo-torneio-btn').onclick = () => switchMode('torneio');
+  navigation.subscribe((pageId) => renderPage(pageId));
+  document.querySelectorAll('[data-page-target]').forEach((control) => {
+    control.addEventListener('click', () => {
+      focusPageAfterNavigation = true;
+      const previousPage = navigation.current();
+      navigation.goTo(control.dataset.pageTarget);
+      if (navigation.current() === previousPage) {
+        focusPageAfterNavigation = false;
+      }
+    });
+  });
+  renderPage(navigation.current());
 
   $('torneio-criar-btn').onclick = () => {
     $('torneio-erro').textContent = '';
