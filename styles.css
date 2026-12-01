@@ -115,8 +115,12 @@ footer {
   display: flex;
   align-items: center;
   gap: 0.35rem;
+  max-width: 100%;
   margin: 0;
   padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
   background: transparent;
   border: 0;
 }
@@ -141,12 +145,74 @@ footer {
   color: #ffffff;
 }
 
-.mode-tab[aria-selected="true"] {
+.mode-tab[aria-current="page"] {
   color: #ffffff;
   background: transparent;
   border-color: transparent;
   border-bottom: 2px solid var(--gold-bright);
 }
+
+[data-app-page][hidden] { display: none; }
+[data-app-page]:not([hidden]) { animation: page-enter .24s ease-out both; }
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(.5rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.home-shell {
+  position: relative;
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 3rem);
+  overflow: hidden;
+  padding: clamp(1.5rem, 5vw, 4.5rem);
+  background:
+    linear-gradient(105deg, rgb(6 8 13 / 96%) 0%, rgb(13 18 26 / 90%) 58%, rgb(91 68 25 / 42%) 100%),
+    radial-gradient(circle at 86% 15%, rgb(247 219 131 / 22%), transparent 22rem);
+  border: 1px solid rgb(229 184 75 / 24%);
+  border-radius: .75rem;
+  box-shadow: var(--shadow);
+}
+
+.home-shell::after {
+  position: absolute;
+  right: -6rem;
+  bottom: -9rem;
+  width: 24rem;
+  aspect-ratio: 1;
+  content: "";
+  border: 1px solid rgb(247 219 131 / 13%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3rem rgb(247 219 131 / 3%), 0 0 0 6rem rgb(247 219 131 / 2%);
+  pointer-events: none;
+}
+
+.home-intro { position: relative; z-index: 1; max-width: 48rem; }
+.home-intro h2 { max-width: 44rem; margin: .35rem 0 .8rem; font-size: clamp(2rem, 5vw, 4.35rem); line-height: .98; letter-spacing: -.045em; }
+.home-intro > p:not(.section-kicker) { max-width: 38rem; margin: 0 0 1.4rem; color: var(--muted); font-size: clamp(.95rem, 1.5vw, 1.08rem); line-height: 1.65; }
+.home-cta { min-height: 3rem; }
+
+.home-mode-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; }
+.home-mode-card {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: .65rem;
+  min-width: 0;
+  min-height: 14rem;
+  padding: 1.15rem;
+  text-align: left;
+  color: var(--text);
+  background: linear-gradient(160deg, rgb(25 31 42 / 94%), rgb(10 14 21 / 96%));
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: .55rem;
+  box-shadow: 0 .8rem 2rem rgb(0 0 0 / 20%);
+  transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+.home-mode-card:hover, .home-mode-card:focus-visible { transform: translateY(-.25rem); border-color: var(--gold); background: linear-gradient(160deg, rgb(50 45 31 / 96%), rgb(12 16 23 / 98%)); }
+.home-mode-card__icon { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; color: #0a0b0d; font-size: .85rem; font-weight: 950; background: linear-gradient(135deg, var(--gold), var(--gold-bright)); border-radius: .35rem; }
+.home-mode-card strong { font-size: 1.12rem; }
+.home-mode-card > span:not(.home-mode-card__icon, .home-mode-card__action) { color: var(--muted); font-size: .84rem; line-height: 1.5; }
+.home-mode-card__action { color: var(--gold-bright); font-size: .72rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
 
 .offline-badge {
   display: inline-flex;
@@ -509,6 +575,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .fifa-hint-right { font-weight: 700; color: #f2d488; }
 
 @media (max-width: 58rem) {
+  .home-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fifa-arena { grid-template-columns: 1fr; padding: 1.25rem; }
   .fifa-edge-label { display: none; }
 }
@@ -706,9 +773,19 @@ footer {
     display: none;
   }
 
-  .offline-badge {
-    font-size: 0.65rem;
-  }
+  .site-header { align-items: stretch; }
+  .brand { padding-inline: .15rem; }
+  .mode-switcher { width: 100%; padding-bottom: .25rem; }
+  .mode-tab { flex: 0 0 auto; padding-inline: .85rem; }
+  .home-shell { padding: 1.35rem; }
+  .home-mode-grid { grid-template-columns: 1fr; }
+  .home-mode-card { min-height: 11.5rem; }
+  .fifa-topbar, .fifa-commandbar { align-items: flex-start; padding-inline: 1rem; }
+  .fifa-topbar__left { flex-wrap: wrap; }
+  .fifa-topbar__intro { flex-basis: 100%; }
+  .fifa-topbar__right { align-items: stretch; width: 100%; }
+  .fifa-action-group { flex: 1 1 0; }
+  .fifa-top-btn { width: 100%; }
 
   .hero {
     padding-top: 4rem;
@@ -729,6 +806,10 @@ footer {
     align-items: flex-start;
     flex-direction: column;
   }
+}
+
+@media (pointer: coarse) {
+  button, .fifa-arrow, .fifa-top-btn, .fifa-center-btn { min-height: 2.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
