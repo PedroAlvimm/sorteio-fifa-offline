@@ -28,44 +28,58 @@
         </div>
       </div>
 
-      <nav class="mode-switcher" role="tablist" aria-label="Navegação principal">
-        <button
-          id="modo-fifa-btn"
-          class="mode-tab"
-          type="button"
-          role="tab"
-          aria-selected="true"
-          aria-controls="fifa-stage"
-        >
-          Kick-Off
-        </button>
-        <button
-          id="modo-grade-btn"
-          class="mode-tab"
-          type="button"
-          role="tab"
-          aria-selected="false"
-          aria-controls="config-shell"
-        >
-          Sorteio Rápido
-        </button>
-        <button
-          id="modo-torneio-btn"
-          class="mode-tab"
-          type="button"
-          role="tab"
-          aria-selected="false"
-          aria-controls="torneio-shell"
-        >
-          Torneios
-        </button>
+      <nav class="mode-switcher" aria-label="Navegação principal">
+        <button class="mode-tab" type="button" data-page-target="inicio" aria-current="page">Início</button>
+        <button id="modo-fifa-btn" class="mode-tab" type="button" data-page-target="kickoff">Kick-Off</button>
+        <button id="modo-grade-btn" class="mode-tab" type="button" data-page-target="sorteio">Sorteio</button>
+        <button id="modo-torneio-btn" class="mode-tab" type="button" data-page-target="campeonatos">Campeonatos</button>
+        <button class="mode-tab" type="button" data-page-target="historico">Histórico</button>
       </nav>
-
-      <span class="offline-badge"><span aria-hidden="true"></span> Offline</span>
     </header>
 
     <main id="conteudo">
-      <section id="fifa-stage" class="fifa-stage" aria-labelledby="fifa-stage-titulo">
+      <section id="inicio-shell" class="home-shell" data-app-page="inicio" aria-labelledby="inicio-page-title">
+        <div class="home-intro">
+          <p class="section-kicker">Sorteios e campeonatos no mesmo lugar</p>
+          <h2 id="inicio-page-title">Escolha como a próxima partida vai começar.</h2>
+          <p>
+            Selecione times manualmente, distribua equipes pela roleta ou organize um
+            campeonato completo com seus amigos.
+          </p>
+          <button class="primary-action home-cta" type="button" data-page-target="sorteio">
+            Começar sorteio
+          </button>
+        </div>
+
+        <div class="home-mode-grid" aria-label="Modos do Arena Draft">
+          <button class="home-mode-card" type="button" data-page-target="kickoff">
+            <span class="home-mode-card__icon" aria-hidden="true">VS</span>
+            <strong>Kick-Off</strong>
+            <span>Escolha manualmente Casa e Fora para uma partida rápida.</span>
+            <span class="home-mode-card__action">Abrir modo</span>
+          </button>
+          <button class="home-mode-card" type="button" data-page-target="sorteio">
+            <span class="home-mode-card__icon" aria-hidden="true">↻</span>
+            <strong>Sorteio rápido</strong>
+            <span>Distribua de um a três times entre jogadores usando a roleta.</span>
+            <span class="home-mode-card__action">Abrir modo</span>
+          </button>
+          <button class="home-mode-card" type="button" data-page-target="campeonatos">
+            <span class="home-mode-card__icon" aria-hidden="true">🏆</span>
+            <strong>Campeonatos</strong>
+            <span>Crie pontos corridos ou mata-mata com placares e classificação.</span>
+            <span class="home-mode-card__action">Abrir modo</span>
+          </button>
+          <button class="home-mode-card" type="button" data-page-target="historico">
+            <span class="home-mode-card__icon" aria-hidden="true">◷</span>
+            <strong>Histórico</strong>
+            <span>Consulte os sorteios e resultados salvos neste dispositivo.</span>
+            <span class="home-mode-card__action">Abrir modo</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="fifa-stage" class="fifa-stage" data-app-page="kickoff" aria-labelledby="fifa-stage-titulo" hidden>
         <div class="fifa-topbar">
           <div class="fifa-topbar__left">
             <span class="fifa-ko-mark" aria-hidden="true">AD</span>
@@ -162,7 +176,7 @@
         </div>
       </section>
 
-      <section id="config-shell" class="config-shell" aria-labelledby="inicio-titulo" hidden>
+      <section id="config-shell" class="config-shell" data-app-page="sorteio" aria-labelledby="inicio-titulo" hidden>
         <div class="config-heading"><p class="section-kicker">Sorteio rápido</p><h2 id="inicio-titulo">Prepare sua arena</h2></div>
         <section class="config-card" aria-labelledby="jogadores-titulo">
           <div class="section-row"><h3 id="jogadores-titulo">Jogadores</h3><button id="adicionar-jogador" type="button">Adicionar jogador</button></div>
@@ -192,7 +206,7 @@
         </section>
       </section>
 
-      <section id="torneio-shell" class="tournament-shell" aria-labelledby="torneio-titulo" hidden>
+      <section id="torneio-shell" class="tournament-shell" data-app-page="campeonatos" aria-labelledby="torneio-titulo" hidden>
         <div class="section-row">
           <div>
             <p class="section-kicker">Campeonatos &amp; Draft FIFA</p>
@@ -425,7 +439,9 @@
       <section
         id="historico-sorteios"
         class="history-shell"
+        data-app-page="historico"
         aria-labelledby="historico-titulo"
+        hidden
       >
         <div class="section-row">
           <div>

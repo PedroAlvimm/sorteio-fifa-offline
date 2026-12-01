@@ -42,3 +42,22 @@ test('configuration shell exposes labelled controls and only existing local scri
     assert.ok(fs.existsSync(path.join(root, script)), `script local ausente: ${script}`);
   }
 });
+
+test('home portal is the only initial page and every navigation target resolves', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const targets = [...html.matchAll(/data-page-target=["']([^"']+)["']/gi)].map((match) => match[1]);
+  const pages = [...html.matchAll(/<section[^>]*data-app-page=["']([^"']+)["'][^>]*>/gi)].map((match) => ({
+    id: match[1],
+    tag: match[0],
+  }));
+
+  assert.deepEqual(targets.slice(0, 5), ['inicio', 'kickoff', 'sorteio', 'campeonatos', 'historico']);
+  assert.equal(new Set(targets.slice(0, 5)).size, 5);
+  assert.deepEqual(pages.map(({ id }) => id), ['inicio', 'kickoff', 'sorteio', 'campeonatos', 'historico']);
+  assert.equal(pages.filter(({ tag }) => !/\shidden(?:\s|>)/i.test(tag)).length, 1);
+  assert.equal(pages.find(({ tag }) => !/\shidden(?:\s|>)/i.test(tag)).id, 'inicio');
+  assert.match(html, /id=["']inicio-shell["']/i);
+  assert.match(html, />\s*Começar sorteio\s*</i);
+  assert.equal((html.match(/class=["']home-mode-card["']/g) || []).length, 4);
+  assert.doesNotMatch(html, /class=["'][^"']*offline-badge/i);
+});
