@@ -386,7 +386,10 @@
     if (!match) return false;
     if (tournament.format === 'best-of-three') {
       const index = tournament.matches.indexOf(match);
-      return !tournament.matches.slice(index + 1).some((entry) => entry.status === 'completed');
+      if (match.status === 'cancelled') return false;
+      const previousComplete = tournament.matches.slice(0, index).every((entry) => entry.status === 'completed');
+      const noDependentResult = !tournament.matches.slice(index + 1).some((entry) => entry.status === 'completed');
+      return previousComplete && noDependentResult;
     }
     if (tournament.format === 'king-of-hill') {
       const index = tournament.matches.indexOf(match);
@@ -463,6 +466,20 @@
     };
   }
 
+  function rollbackEditableKingResult(tournament, match) {
+    if (match.status !== 'completed' || !match.winnerId) return;
+    tournament.wins[match.winnerId] -= 1;
+    tournament.championId = null;
+    tournament.currentKingId = match.homePlayerId;
+    const matchIndex = tournament.matches.indexOf(match);
+    const hadGeneratedNext = tournament.matches.length > matchIndex + 1;
+    tournament.matches.splice(matchIndex + 1);
+    if (hadGeneratedNext) {
+      tournament.queue.pop();
+      tournament.queue.unshift(match.awayPlayerId);
+    }
+  }
+
   function recordMatchScore(tournament, matchId, { homeScore, awayScore, penaltyWinnerId = null }) {
     const hs = Number(homeScore);
     const as = Number(awayScore);
@@ -489,6 +506,8 @@
     if (requiresWinner && hs === as && ![match.homePlayerId, match.awayPlayerId].includes(penaltyWinnerId)) {
       throw new RangeError('Empate eliminatório exige um participante como vencedor nos pênaltis.');
     }
+
+    if (tournament.format === 'king-of-hill') rollbackEditableKingResult(tournament, match);
 
     match.homeScore = hs;
     match.awayScore = as;

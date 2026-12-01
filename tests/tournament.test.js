@@ -153,6 +153,19 @@ test('best of three finishes 2-1 and accepts participant penalty winner', () => 
   assert.deepEqual(series.seriesWins, { p1: 2, p2: 1 });
 });
 
+test('best of three unlocks games in order and never enables a cancelled third game', () => {
+  const series = createBestOfThree({ players: makePlayers(2) });
+  assert.equal(canEditMatch(series, 'bo3-1'), true);
+  assert.equal(canEditMatch(series, 'bo3-2'), false);
+  assert.equal(canEditMatch(series, 'bo3-3'), false);
+  assert.throws(() => recordMatchScore(series, 'bo3-3', { homeScore: 1, awayScore: 0 }), (error) => error.code === 'RESULT_LOCKED');
+  recordMatchScore(series, 'bo3-1', { homeScore: 1, awayScore: 0 });
+  assert.equal(canEditMatch(series, 'bo3-2'), true);
+  recordMatchScore(series, 'bo3-2', { homeScore: 0, awayScore: 1 });
+  assert.equal(series.matches[2].status, 'cancelled');
+  assert.equal(canEditMatch(series, 'bo3-3'), false);
+});
+
 test('dependent results lock earlier matches while round robin remains editable', () => {
   const series = createBestOfThree({ players: makePlayers(2) });
   recordMatchScore(series, 'bo3-1', { homeScore: 1, awayScore: 0 });
@@ -201,4 +214,15 @@ test('king of the hill requires participant penalty winner and locks prior resul
   recordMatchScore(tournament, 'koh-2', { homeScore: 1, awayScore: 0 });
   assert.equal(canEditMatch(tournament, 'koh-1'), false);
   assert.throws(() => recordMatchScore(tournament, 'koh-1', { homeScore: 0, awayScore: 1 }), (error) => error.code === 'RESULT_LOCKED');
+});
+
+test('editing the latest king result replaces its progression without duplicating wins or matches', () => {
+  const tournament = createKingOfHill({ players: makePlayers(3), targetWins: 3, rng: () => 0.999 });
+  recordMatchScore(tournament, 'koh-1', { homeScore: 1, awayScore: 0 });
+  recordMatchScore(tournament, 'koh-1', { homeScore: 0, awayScore: 1 });
+  assert.deepEqual(tournament.wins, { p1: 0, p2: 1, p3: 0 });
+  assert.equal(tournament.currentKingId, 'p2');
+  assert.deepEqual(tournament.queue, ['p3', 'p1']);
+  assert.equal(tournament.matches.length, 2);
+  assert.deepEqual(tournament.matches.map((match) => match.id), ['koh-1', 'koh-2']);
 });

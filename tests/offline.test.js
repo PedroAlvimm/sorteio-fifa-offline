@@ -108,4 +108,5 @@ test('tournament setup and presentation expose every new mode region', () => {
   assert.match(app, /function renderGroupKnockout\(tournament\)/);
   assert.match(app, /function renderBestOfThree\(tournament\)/);
   assert.match(app, /function renderKingOfHill\(tournament\)/);
+  assert.match(app, /tournament\.format === 'best-of-three'[\s\S]*status !== 'cancelled'/);
 });

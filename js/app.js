@@ -787,9 +787,12 @@
       $('torneio-tabela-wrap').hidden = true;
     }
 
-    const displayMatches = tournament.format === 'group-knockout' && tournament.knockout
-      ? [...tournament.matches, ...tournament.knockout.matches]
+    const visibleMatches = tournament.format === 'best-of-three'
+      ? tournament.matches.filter((match) => match.status !== 'cancelled')
       : tournament.matches;
+    const displayMatches = tournament.format === 'group-knockout' && tournament.knockout
+      ? [...visibleMatches, ...tournament.knockout.matches]
+      : visibleMatches;
     $('torneio-partidas').replaceChildren(
       ...displayMatches.map((m) => {
         const card = document.createElement('article');
