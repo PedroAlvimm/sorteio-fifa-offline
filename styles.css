@@ -198,6 +198,24 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .team-card button { min-height: 2.5rem; padding: .4rem .55rem; font-size: .78rem; }
 .team-card button[aria-pressed="true"] { color: #07110b; background: var(--green); border-color: var(--green); }
 .team-badge { display: grid; width: 2.7rem; aspect-ratio: 1; place-items: center; color: white; font-size: .72rem; font-weight: 900; border-radius: 50%; text-shadow: 0 1px 3px #000; }
+.team-crest { display: grid; width: 2.7rem; aspect-ratio: 1; place-items: center; overflow: hidden; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); }
+.team-crest img { width: 82%; height: 82%; object-fit: contain; }
+.results-shell, .history-shell { margin-top: 1.5rem; padding: clamp(1.25rem, 4vw, 2rem); background: linear-gradient(145deg, rgb(23 34 49 / 92%), rgb(17 25 37 / 96%)); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.results-shell[hidden] { display: none; }
+.results-header { flex-wrap: wrap; }
+.results-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+.results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+.result-card { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; }
+.result-card h3 { margin: 0 0 .75rem; font-size: 1.1rem; }
+.result-teams { display: grid; gap: .65rem; }
+.result-team { display: flex; align-items: center; gap: .75rem; padding: .6rem; background: var(--surface-strong); border: 1px solid var(--line); border-radius: .75rem; }
+.result-team strong { display: block; }
+.result-team small { display: block; color: var(--muted); font-size: .78rem; }
+.history-list { display: grid; gap: .75rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.history-item { padding: .9rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; }
+.history-item__meta { margin-bottom: .45rem; color: var(--muted); font-size: .8rem; }
+.history-item__summary { margin: 0; font-size: .92rem; line-height: 1.5; }
+.wheel__slice-label { fill: #ffffff; font-size: 10px; font-weight: 800; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: #07110b; stroke-width: 2.5px; }
 .status-text, .validation, #times-vazio { color: var(--muted); }
 .draw-summary { display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: end; }
 .draw-summary p { margin-bottom: 0; }

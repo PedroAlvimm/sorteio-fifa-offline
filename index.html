@@ -114,10 +114,47 @@
           <button id="pular-roleta" class="wheel-skip" type="button">Pular animação</button>
         </div>
       </section>
+
+      <section
+        id="resultados-sorteio"
+        class="results-shell"
+        aria-labelledby="resultados-titulo"
+        hidden
+      >
+        <div class="section-row results-header">
+          <div>
+            <p class="section-kicker">Sorteio concluído</p>
+            <h2 id="resultados-titulo">Resultado do sorteio</h2>
+          </div>
+          <div class="results-actions">
+            <button id="sortear-novamente" class="primary-action" type="button">Sortear novamente</button>
+            <button id="voltar-config" type="button">Voltar à configuração</button>
+          </div>
+        </div>
+        <div id="lista-resultados" class="results-grid" aria-live="polite"></div>
+      </section>
+
+      <section
+        id="historico-sorteios"
+        class="history-shell"
+        aria-labelledby="historico-titulo"
+      >
+        <div class="section-row">
+          <div>
+            <p class="section-kicker">Memória local</p>
+            <h2 id="historico-titulo">Histórico recente</h2>
+          </div>
+        </div>
+        <p id="historico-vazio" class="status-text">Nenhum sorteio realizado ainda.</p>
+        <ol id="lista-historico" class="history-list"></ol>
+      </section>
     </main>
 
     <footer>
-      <p>Arena Draft <span aria-hidden="true">•</span> feito para jogar no mesmo sofá.</p>
+      <p>
+        Arena Draft <span aria-hidden="true">•</span> feito para jogar no mesmo sofá
+        <span aria-hidden="true">•</span> Escudos de referência: FootyLogos.com
+      </p>
     </footer>
 
     <noscript>
@@ -125,6 +162,7 @@
     </noscript>
 
     <script src="js/teams.js"></script>
+    <script src="js/crests.js"></script>
     <script src="js/draw-engine.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/wheel.js"></script>

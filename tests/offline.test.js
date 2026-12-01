@@ -28,6 +28,10 @@ test('configuration shell exposes labelled controls and only existing local scri
     'resumo-sorteio',
     'mensagem-validacao',
     'iniciar-sorteio',
+    'roleta-dialogo',
+    'pular-roleta',
+    'resultados-sorteio',
+    'historico-sorteios',
   ]) {
     assert.match(html, new RegExp(`(?:id|aria-labelledby)=["']${id}["']`, 'i'));
   }
