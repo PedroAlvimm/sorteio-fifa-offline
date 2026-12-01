@@ -221,11 +221,144 @@
     return bracket;
   }
 
+  function createKnockoutFromSlots(slots) {
+    const size = slots.length;
+    const totalRounds = Math.log2(size);
+    const matches = [];
+    let matchCounter = 1;
+    for (let round = 1; round <= totalRounds; round += 1) {
+      const count = size / 2 ** round;
+      for (let slot = 0; slot < count; slot += 1) {
+        const homePlayerId = round === 1 ? slots[slot * 2] : null;
+        const awayPlayerId = round === 1 ? slots[slot * 2 + 1] : null;
+        const isBye = round === 1 && Boolean(homePlayerId || awayPlayerId) && (!homePlayerId || !awayPlayerId);
+        matches.push({
+          id: `ko-${matchCounter++}`,
+          round,
+          slot,
+          phase: getKnockoutPhaseName(count),
+          homePlayerId,
+          awayPlayerId,
+          homeTeamId: null,
+          awayTeamId: null,
+          homeScore: null,
+          awayScore: null,
+          penaltyWinnerId: null,
+          winnerId: isBye ? homePlayerId || awayPlayerId : null,
+          status: isBye ? 'bye' : 'pending',
+        });
+      }
+    }
+    return syncKnockoutPropagation({ format: 'knockout', totalRounds, matches, championId: null });
+  }
+
+  function createGroupKnockout({ players, pointRules = { win: 3, draw: 1, loss: 0 }, rng = Math.random }) {
+    if (!Array.isArray(players) || ![4, 8, 12, 16].includes(players.length)) {
+      throw new RangeError('Grupos + mata-mata exige 4, 8, 12 ou 16 jogadores.');
+    }
+    const shuffled = shuffle(players, rng);
+    const groups = [];
+    const matches = [];
+    for (let index = 0; index < shuffled.length; index += 4) {
+      const id = String.fromCharCode(65 + index / 4);
+      const groupPlayers = shuffled.slice(index, index + 4);
+      groups.push({ id, playerIds: groupPlayers.map((player) => player.id) });
+      const schedule = createRoundRobin({ players: groupPlayers, legs: 1 });
+      schedule.matches.forEach((match, matchIndex) => matches.push({
+        ...match,
+        id: `g-${id}-${matchIndex + 1}`,
+        groupId: id,
+        phase: `Grupo ${id} · ${match.phase}`,
+      }));
+    }
+    return {
+      format: 'group-knockout',
+      stage: 'groups',
+      players: players.map((player) => ({ ...player })),
+      pointRules: { ...pointRules },
+      groups,
+      matches,
+      qualifiedPlayerIds: [],
+      knockout: null,
+      championId: null,
+    };
+  }
+
+  function calculateGroupStandings(tournament, groupId) {
+    const group = tournament.groups.find((entry) => entry.id === groupId);
+    if (!group) throw new RangeError('Grupo não encontrado.');
+    return calculateStandings({
+      players: tournament.players.filter((player) => group.playerIds.includes(player.id)),
+      matches: tournament.matches.filter((match) => match.groupId === groupId),
+      pointRules: tournament.pointRules,
+    });
+  }
+
+  function pairingScore(ids, groupByPlayer) {
+    let score = 0;
+    for (let index = 0; index < ids.length; index += 2) {
+      if (groupByPlayer.get(ids[index]) === groupByPlayer.get(ids[index + 1])) score += 1;
+    }
+    return score;
+  }
+
+  function bestPairing(ids, groupByPlayer) {
+    if (ids.length <= 2) return [...ids];
+    let best = [...ids];
+    let bestScore = pairingScore(best, groupByPlayer);
+    const [first, ...rest] = ids;
+    rest.forEach((opponent, index) => {
+      const remainder = rest.filter((_, itemIndex) => itemIndex !== index);
+      const candidate = [first, opponent, ...bestPairing(remainder, groupByPlayer)];
+      const score = pairingScore(candidate, groupByPlayer);
+      if (score < bestScore) {
+        best = candidate;
+        bestScore = score;
+      }
+    });
+    return best;
+  }
+
+  function advanceGroupKnockout(tournament) {
+    if (tournament.stage !== 'groups' || tournament.matches.some((match) => match.status !== 'completed')) return tournament;
+    const tables = tournament.groups.map((group) => calculateGroupStandings(tournament, group.id));
+    const qualifiers = tables.flatMap((table) => table.slice(0, 2));
+    const groupByPlayer = new Map(tournament.groups.flatMap((group) => group.playerIds.map((id) => [id, group.id])));
+    const ranked = [...qualifiers].sort((a, b) =>
+      b.points - a.points || b.wins - a.wins || b.goalDifference - a.goalDifference ||
+      b.goalsFor - a.goalsFor || a.name.localeCompare(b.name, 'pt-BR'));
+    tournament.qualifiedPlayerIds = ranked.map((row) => row.playerId);
+
+    let slots;
+    if (ranked.length === 6) {
+      const groupWinners = tables.map((table) => table[0]).sort((a, b) =>
+        b.points - a.points || b.wins - a.wins || b.goalDifference - a.goalDifference ||
+        b.goalsFor - a.goalsFor || a.name.localeCompare(b.name, 'pt-BR'));
+      const byeIds = groupWinners.slice(0, 2).map((row) => row.playerId);
+      const playing = bestPairing(ranked.map((row) => row.playerId).filter((id) => !byeIds.includes(id)), groupByPlayer);
+      slots = [byeIds[0], null, playing[0], playing[1], byeIds[1], null, playing[2], playing[3]];
+    } else {
+      const winners = tables.map((table) => table[0].playerId);
+      const runners = tables.map((table) => table[1].playerId).reverse();
+      const seeded = winners.flatMap((winner, index) => [winner, runners[index]]);
+      slots = bestPairing(seeded, groupByPlayer);
+    }
+    tournament.knockout = createKnockoutFromSlots(slots);
+    tournament.stage = 'knockout';
+    return tournament;
+  }
+
   function recordMatchScore(tournament, matchId, { homeScore, awayScore, penaltyWinnerId = null }) {
     const hs = Number(homeScore);
     const as = Number(awayScore);
     if (!Number.isInteger(hs) || hs < 0 || !Number.isInteger(as) || as < 0) {
       throw new RangeError('Os placares devem ser inteiros não negativos.');
+    }
+    if (tournament.format === 'group-knockout' && tournament.knockout?.matches.some((match) => match.id === matchId)) {
+      recordMatchScore(tournament.knockout, matchId, { homeScore: hs, awayScore: as, penaltyWinnerId });
+      tournament.championId = tournament.knockout.championId;
+      if (tournament.championId) tournament.stage = 'complete';
+      return tournament;
     }
     const match = tournament.matches.find((m) => m.id === matchId);
     if (!match) throw new RangeError('Partida não encontrada.');
@@ -242,6 +375,8 @@
     if (tournament.format === 'knockout') {
       match.winnerId = hs > as ? match.homePlayerId : as > hs ? match.awayPlayerId : penaltyWinnerId;
       syncKnockoutPropagation(tournament);
+    } else if (tournament.format === 'group-knockout') {
+      advanceGroupKnockout(tournament);
     }
 
     return tournament;
@@ -251,6 +386,9 @@
     createRoundRobin,
     calculateStandings,
     createKnockout,
+    createGroupKnockout,
+    calculateGroupStandings,
+    advanceGroupKnockout,
     recordMatchScore,
   });
 });

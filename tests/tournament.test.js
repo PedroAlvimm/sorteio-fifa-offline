@@ -4,8 +4,16 @@ const {
   createRoundRobin,
   calculateStandings,
   createKnockout,
+  createGroupKnockout,
+  calculateGroupStandings,
+  advanceGroupKnockout,
   recordMatchScore,
 } = require('../js/tournament-engine.js');
+
+const makePlayers = (count) => Array.from({ length: count }, (_, index) => ({
+  id: `p${index + 1}`,
+  name: `Jogador ${String(index + 1).padStart(2, '0')}`,
+}));
 
 test('round-robin generates correct matches for 3 players (1 leg and 2 legs)', () => {
   const players = [
@@ -55,4 +63,56 @@ test('knockout advances winners and crowns champion including penalty tie-break'
 
   recordMatchScore(ko, final.id, { homeScore: 0, awayScore: 1 });
   assert.equal(ko.championId, semi2.awayPlayerId);
+});
+
+test('group knockout accepts only supported sizes and creates groups of four', () => {
+  for (const count of [4, 8, 12, 16]) {
+    const tournament = createGroupKnockout({ players: makePlayers(count), rng: () => 0.999 });
+    assert.equal(tournament.groups.length, count / 4);
+    assert.ok(tournament.groups.every((group) => group.playerIds.length === 4));
+    assert.equal(tournament.matches.length, (count / 4) * 6);
+    assert.ok(tournament.matches.every((match) => /^g-[A-D]-\d+$/.test(match.id)));
+  }
+  assert.throws(() => createGroupKnockout({ players: makePlayers(6) }), RangeError);
+});
+
+test('group standings use configured points and existing tie-break order', () => {
+  const tournament = createGroupKnockout({
+    players: makePlayers(4),
+    pointRules: { win: 5, draw: 2, loss: 1 },
+    rng: () => 0.999,
+  });
+  recordMatchScore(tournament, tournament.matches[0].id, { homeScore: 2, awayScore: 0 });
+  const table = calculateGroupStandings(tournament, 'A');
+  assert.equal(table[0].points, 5);
+  const defeatedId = tournament.matches[0].awayPlayerId;
+  assert.equal(table.find((row) => row.playerId === defeatedId).points, 1);
+  assert.equal(table[0].goalDifference, 2);
+});
+
+test('group knockout advances only after every group score and propagates champion', () => {
+  const tournament = createGroupKnockout({ players: makePlayers(4), rng: () => 0.999 });
+  tournament.matches.slice(0, -1).forEach((match) => recordMatchScore(tournament, match.id, { homeScore: 1, awayScore: 0 }));
+  assert.equal(advanceGroupKnockout(tournament), tournament);
+  assert.equal(tournament.stage, 'groups');
+  recordMatchScore(tournament, tournament.matches.at(-1).id, { homeScore: 1, awayScore: 0 });
+  assert.equal(tournament.stage, 'knockout');
+  assert.equal(tournament.qualifiedPlayerIds.length, 2);
+  const final = tournament.knockout.matches[0];
+  recordMatchScore(tournament, final.id, { homeScore: 0, awayScore: 0, penaltyWinnerId: final.homePlayerId });
+  assert.equal(tournament.stage, 'complete');
+  assert.equal(tournament.championId, final.homePlayerId);
+});
+
+test('twelve-player groups seed two best winners into byes and avoid immediate rematches', () => {
+  const tournament = createGroupKnockout({ players: makePlayers(12), rng: () => 0.999 });
+  tournament.matches.forEach((match) => recordMatchScore(tournament, match.id, { homeScore: 1, awayScore: 0 }));
+  assert.equal(tournament.stage, 'knockout');
+  assert.equal(tournament.qualifiedPlayerIds.length, 6);
+  const firstRound = tournament.knockout.matches.filter((match) => match.round === 1);
+  assert.equal(firstRound.filter((match) => match.status === 'bye').length, 2);
+  const groupByPlayer = new Map(tournament.groups.flatMap((group) => group.playerIds.map((id) => [id, group.id])));
+  firstRound.filter((match) => match.status === 'pending').forEach((match) => {
+    assert.notEqual(groupByPlayer.get(match.homePlayerId), groupByPlayer.get(match.awayPlayerId));
+  });
 });
