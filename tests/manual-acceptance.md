@@ -4,15 +4,18 @@ Data: 2026-12-01
 
 ## Matriz de visualização
 
-- [ ] 320 × 700: sem rolagem horizontal da página; menu rola internamente; cartões e Kick-Off ficam em uma coluna.
-- [ ] 390 × 844: Home legível, alvos de toque confortáveis e comandos do Kick-Off sem cortes.
-- [ ] 768 × 1024: cartões em duas colunas e painéis do Kick-Off empilhados.
-- [ ] 1440 × 900: quatro cartões, conteúdo centralizado e confronto Casa × Fora lado a lado.
+- [ ] 320 × 700: sem rolagem horizontal da página; menu e faixa de modos rolam apenas internamente; prévia e Kick-Off empilham.
+- [ ] 390 × 844: prévia legível, alvos de toque de 44 px e comandos do Kick-Off sem cortes.
+- [ ] 768 × 1024: prévia em duas regiões, faixa navegável e painéis do Kick-Off empilhados.
+- [ ] 1440 × 900: prévia e sete modos aparecem na primeira dobra; confronto Casa × Fora fica lado a lado.
 
 ## Fluxos
 
 - [x] Home é a única página inicial visível (teste automatizado do shell).
-- [x] Os quatro cartões apontam para Kick-Off, Sorteio, Campeonatos e Histórico (teste automatizado do shell).
+- [x] Os sete modos aparecem na ordem aprovada e usam apenas símbolos CSS originais (teste automatizado do shell).
+- [x] Clique seleciona; Enter, duplo clique ou “Jogar agora” ativam o modo.
+- [x] Setas percorrem a faixa com retorno circular e mantêm foco/seleção sincronizados (teste unitário do controlador).
+- [x] Campeonato ativo é preservado e exige confirmação antes de um novo preset (teste unitário do resolvedor).
 - [x] Os cinco itens do cabeçalho abrem a página correta e indicam o destino ativo (controlador e teste do shell).
 - [x] Navegar entre páginas não altera o estado da aplicação (teste unitário do controlador).
 - [x] “Voltar ao modo” após um resultado retorna à página que iniciou o fluxo (testes unitários para Kick-Off e Sorteio).
